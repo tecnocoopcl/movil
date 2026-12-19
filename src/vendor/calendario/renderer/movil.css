@@ -101,66 +101,34 @@
 .cmovil__minimes .calendario__minimes-cuadricula { gap: 2px; }
 .cmovil__minimes .calendario__minimes-dia { font-size: var(--esp-fs); max-height: 44px; aspect-ratio: auto; height: 40px; border-radius: var(--esp-radius-control); }
 
-/* --- Agenda --- */
+/* --- Día: la rejilla de horas de escritorio con una sola columna --- */
 
 .cmovil__aviso { margin: var(--esp-space-2) var(--esp-space-3) 0; }
 
-.cmovil__agenda {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: var(--esp-space-2) 0 96px;
-  -webkit-overflow-scrolling: touch;
-}
-
-.cmovil__grupo { padding: 0 var(--esp-space-3); }
-
-.cmovil__grupo-titulo {
-  margin: var(--esp-space-3) 0 var(--esp-space-1);
-  font-size: var(--esp-fs-sm);
+.cmovil__fecha {
+  margin: 0;
+  padding: var(--esp-space-2) var(--esp-space-3);
+  border-bottom: 1px solid var(--esp-border);
+  font-size: var(--esp-fs-lg);
   font-weight: 600;
-  color: var(--esp-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  text-align: center;
 }
-.cmovil__grupo-titulo.is-hoy { color: var(--esp-accent); }
+.cmovil__fecha::first-letter { text-transform: uppercase; }
 
-.cmovil__nada { margin: 0; padding: var(--esp-space-2) 0; color: var(--esp-text-muted); }
+/* La tira de la semana ya dice qué día es. */
+.calendario-movil .calendario__semana-cabecera { display: none; }
 
-.cmovil__eventos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--esp-space-1); }
+/* La franja de todo el día solo si hay algo que mostrar. */
+.calendario-movil .calendario__semana-todo-el-dia { padding-right: 0; }
+.calendario-movil .calendario__semana-todo-el-dia:not(:has(.calendario__chip)) { display: none; }
+.calendario-movil .calendario__semana-etiqueta { font-size: var(--esp-fs-xs); }
+.calendario-movil .calendario__chip { font-size: var(--esp-fs-sm); min-height: 28px; }
 
-.cmovil__evento {
-  font: inherit;
-  width: 100%;
-  min-height: 52px;
-  display: flex;
-  align-items: stretch;
-  gap: var(--esp-space-3);
-  padding: var(--esp-space-2) var(--esp-space-3) var(--esp-space-2) 0;
-  border: none;
-  border-radius: var(--esp-radius);
-  background: var(--esp-bg-elevated);
-  color: var(--esp-text);
-  text-align: left;
-  overflow: hidden;
-}
-.cmovil__evento:active { background: var(--esp-hover-strong); }
-
-.cmovil__evento-color { width: 4px; flex-shrink: 0; border-radius: 0 2px 2px 0; }
-
-.cmovil__evento-hora {
-  width: 52px;
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  font-size: var(--esp-fs-sm);
-  font-variant-numeric: tabular-nums;
-}
-.cmovil__evento-fin { color: var(--esp-text-muted); }
-
-.cmovil__evento-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.cmovil__evento-titulo { font-size: var(--esp-fs-lg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cmovil__evento-lugar { font-size: var(--esp-fs-sm); color: var(--esp-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.calendario-movil .calendario__rejilla { padding-bottom: 96px; scrollbar-gutter: auto; -webkit-overflow-scrolling: touch; }
+.calendario-movil .calendario__hora { font-size: var(--esp-fs-sm); font-variant-numeric: tabular-nums; }
+.calendario-movil .calendario__bloque { padding: 4px 8px; }
+.calendario-movil .calendario__bloque-titulo { font-size: var(--esp-fs); }
+.calendario-movil .calendario__bloque-hora { font-size: var(--esp-fs-sm); }
 
 /* --- Botón de crear --- */
 

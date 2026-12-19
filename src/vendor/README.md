@@ -10,7 +10,7 @@ espacio (rama `release/3.0.0-beta`) o desde notas (`main`).
 |---|---|
 | `calendario/main/` (`servicio.js`, `operations.js`, `json.js`) | `packages/calendario/src/main/` |
 | `calendario/shared/` | `packages/calendario/src/shared/` |
-| `calendario/renderer/` (diálogos, `MiniMes`, `acciones.js`, `calendario.css`) | `packages/calendario/src/renderer/` |
+| `calendario/renderer/` (diálogos, `MiniMes`, `VistaSemana`, `acciones.js`, `calendario.css`) | `packages/calendario/src/renderer/` |
 | `solid-core/` (`errors`, `url`, `json`, `cooperativa`) | `packages/solid-core/src/` |
 | `espacio-sdk/tema.css` | `packages/sdk/src/tema.css` |
 

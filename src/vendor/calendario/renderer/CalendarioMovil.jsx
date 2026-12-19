@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   claveDia,
-  claveHora,
-  desdeClave,
   diasDeLaSemana,
   eventoNuevo,
   fechasDeOcurrencia,
@@ -18,29 +16,19 @@ import { pasosParaBorrar, pasosParaGuardar } from './acciones.js'
 import CalendarioDialog from './CalendarioDialog.jsx'
 import EventoDialog from './EventoDialog.jsx'
 import MiniMes from './MiniMes.jsx'
+import VistaSemana from './VistaSemana.jsx'
 import './calendario.css'
 import './movil.css'
 
 const host = () => window.__espacioHost
-
-/** Cuántos días muestra la agenda a partir del elegido. */
-const DIAS_AGENDA = 30
-
-const hora = claveHora
-
-function tituloDia(dia, hoy) {
-  if (mismoDia(dia, hoy)) return 'Hoy'
-  if (mismoDia(dia, sumarDias(hoy, 1))) return 'Mañana'
-  return dia.toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' })
-}
 
 /**
  * El calendario en el celular.
  *
  * Mismos datos y mismo servicio que en escritorio (`Aplicaciones/calendario/`,
  * ver ADR-010 y ADR-017); cambia la forma: en vez de mes y semana en pantalla
- * ancha, una tira con la semana, el mes desplegable y una agenda de los
- * próximos días. Editar usa los mismos diálogos, a pantalla completa.
+ * ancha, una tira con la semana, el mes desplegable y las horas del día
+ * elegido, con la misma rejilla que la vista de día de escritorio. Editar usa los mismos diálogos, a pantalla completa.
  */
 export default function CalendarioMovil({ session }) {
   const [datos, setDatos] = useState({ calendarios: [], eventos: [] })
@@ -53,7 +41,6 @@ export default function CalendarioMovil({ session }) {
   const [ocultos, setOcultos] = useState(() => new Set())
   const [editando, setEditando] = useState(null) // { borrador, serie?, ocurrencia? }
   const [editandoCalendario, setEditandoCalendario] = useState(null)
-  const agendaRef = useRef(null)
 
   /**
    * Preferencias del socio en `Aplicaciones/calendario/config.json`. Aquí
@@ -123,10 +110,8 @@ export default function CalendarioMovil({ session }) {
 
   const semana = useMemo(() => diasDeLaSemana(fecha), [fecha])
 
-  const agenda = useMemo(
-    () => porDia(ocurrenciasEnRango(visibles, fecha, sumarDias(fecha, DIAS_AGENDA))),
-    [visibles, fecha],
-  )
+  const dia = useMemo(() => [fecha], [fecha])
+  const delDia = useMemo(() => ocurrenciasEnRango(visibles, fecha, sumarDias(fecha, 1)), [visibles, fecha])
 
   const diasConEventos = useMemo(() => {
     const desde = sumarMeses(fecha, -2)
@@ -135,7 +120,6 @@ export default function CalendarioMovil({ session }) {
 
   const elegir = useCallback((dia) => {
     setFecha(inicioDelDia(dia))
-    agendaRef.current?.scrollTo({ top: 0 })
   }, [])
 
   const calendarioPorDefecto = datos.calendarios.find((c) => !ocultos.has(c.url)) ?? datos.calendarios[0]
@@ -149,6 +133,14 @@ export default function CalendarioMovil({ session }) {
     else inicio.setHours(9, 0, 0, 0)
     setEditando({ borrador: eventoNuevo(calendarioPorDefecto.url, inicio) })
   }, [fecha, calendarioPorDefecto])
+
+  /** Tocar una hora vacía de la rejilla crea un evento ahí. */
+  const crearEn = useCallback(
+    (inicio, opciones) => {
+      if (calendarioPorDefecto) setEditando({ borrador: eventoNuevo(calendarioPorDefecto.url, inicio, opciones) })
+    },
+    [calendarioPorDefecto],
+  )
 
   const abrir = useCallback((ocurrencia) => {
     const serie = ocurrencia.evento
@@ -236,8 +228,6 @@ export default function CalendarioMovil({ session }) {
   }
 
   const hoy = inicioDelDia(new Date())
-  const claveElegida = claveDia(fecha)
-  const dias = [...new Set([claveElegida, ...agenda.keys()])].sort()
 
   return (
     <div className="calendario calendario-movil">
@@ -303,48 +293,22 @@ export default function CalendarioMovil({ session }) {
         </div>
       )}
 
-      <div className="cmovil__agenda" ref={agendaRef}>
-        {cargando && datos.calendarios.length === 0 ? (
-          <div className="calendario__vacio">Cargando tu calendario…</div>
-        ) : (
-          dias.map((clave) => {
-            const dia = desdeClave(clave)
-            const items = agenda.get(clave) ?? []
-            return (
-              <section key={clave} className="cmovil__grupo">
-                <h2 className={`cmovil__grupo-titulo${mismoDia(dia, hoy) ? ' is-hoy' : ''}`}>{tituloDia(dia, hoy)}</h2>
-                {items.length === 0 ? (
-                  <p className="cmovil__nada">Sin eventos</p>
-                ) : (
-                  <ul className="cmovil__eventos">
-                    {items.map((o) => (
-                      <li key={o.id}>
-                        <button className="cmovil__evento" onClick={() => abrir(o)}>
-                          <span className="cmovil__evento-color" style={{ background: colorDe(o.evento.calendario) }} />
-                          <span className="cmovil__evento-hora">
-                            {o.evento.todoElDia ? (
-                              'Todo el día'
-                            ) : (
-                              <>
-                                {hora(o.inicio)}
-                                <span className="cmovil__evento-fin">{hora(o.fin)}</span>
-                              </>
-                            )}
-                          </span>
-                          <span className="cmovil__evento-texto">
-                            <span className="cmovil__evento-titulo">{o.evento.titulo || 'Sin título'}</span>
-                            {o.evento.lugar && <span className="cmovil__evento-lugar">{o.evento.lugar}</span>}
-                          </span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
-            )
-          })
-        )}
-      </div>
+      <h2 className="cmovil__fecha">
+        {`${fecha.toLocaleDateString('es-CL', { weekday: 'long' })}, ${fecha.getDate()} ${fecha.toLocaleDateString('es-CL', { month: 'short' }).replace('.', '')} ${fecha.getFullYear()}`}
+      </h2>
+
+      {cargando && datos.calendarios.length === 0 ? (
+        <div className="calendario__vacio">Cargando tu calendario…</div>
+      ) : (
+        <VistaSemana
+          dias={dia}
+          ocurrencias={delDia}
+          colorDe={colorDe}
+          onAbrir={abrir}
+          onCrear={crearEn}
+          onVerDia={elegir}
+        />
+      )}
 
       <button
         className="cmovil__crear"

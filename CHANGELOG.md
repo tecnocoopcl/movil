@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0
+
+- Calendario: la agenda de 30 días pasa a ser el día elegido con sus horas,
+  como la vista de día de escritorio. Tocar una hora vacía crea un evento.
+
 ## 0.2.0
 
 - Notas: carpetas y notas de `Documentos/`, lectura en Markdown con
