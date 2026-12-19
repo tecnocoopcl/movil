@@ -102,7 +102,7 @@
 .notas-movil__crear {
   position: absolute;
   right: var(--esp-space-4);
-  bottom: calc(var(--esp-space-4) + env(safe-area-inset-bottom));
+  bottom: var(--esp-space-4);
   width: 56px;
   height: 56px;
   border: none;

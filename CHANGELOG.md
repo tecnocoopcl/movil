@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0
+
+- Inicio con las apps como íconos; la cuenta se abre desde la inicial arriba.
+- Dentro de una app, abajo, una barra con el inicio y las otras apps en vez
+  de pestañas de texto.
+- Instalada en iOS ya no queda una franja vacía bajo la barra.
+
 ## 0.3.0
 
 - Calendario: la agenda de 30 días pasa a ser el día elegido con sus horas,

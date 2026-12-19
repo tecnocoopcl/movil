@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react'
 import CalendarioMovil from './vendor/calendario/renderer/CalendarioMovil.jsx'
 import { olvidarPod } from './host.js'
 import NotasMovil from './notas/NotasMovil.jsx'
+import iconoCalendario from './iconos/calendario.svg'
+import iconoNotas from './iconos/notas.svg'
 import { alCerrarse, entrar, restaurar, salir } from './sesion.js'
 
-/** Las apps del celular, en el orden de las pestañas. Las siguientes se suman aquí. */
+/** Las apps del celular, en el orden del inicio. Las siguientes se suman aquí. */
 const APPS = [
-  { id: 'calendario', nombre: 'Calendario', Vista: CalendarioMovil },
-  { id: 'notas', nombre: 'Notas', Vista: NotasMovil },
+  { id: 'calendario', nombre: 'Calendario', icono: iconoCalendario, Vista: CalendarioMovil },
+  { id: 'notas', nombre: 'Notas', icono: iconoNotas, Vista: NotasMovil },
 ]
 
 function nombreDe(webId) {
@@ -21,7 +23,7 @@ function nombreDe(webId) {
 
 export default function App() {
   const [estado, setEstado] = useState({ cargando: true, webId: null, error: null })
-  const [pestana, setPestana] = useState('calendario')
+  const [pestana, setPestana] = useState('inicio')
 
   useEffect(() => {
     restaurar()
@@ -56,6 +58,29 @@ export default function App() {
   const session = { webId: estado.webId }
   const app = APPS.find((a) => a.id === pestana)
 
+  if (pestana === 'inicio') {
+    return (
+      <div className="movil movil--inicio">
+        <header className="movil__inicio-cabecera">
+          <h1 className="movil__marca">espacio</h1>
+          <button className="movil__cuenta-btn" onClick={() => setPestana('cuenta')} aria-label="Cuenta">
+            {nombreDe(estado.webId).slice(0, 1).toUpperCase()}
+          </button>
+        </header>
+        <ul className="movil__apps">
+          {APPS.map((a) => (
+            <li key={a.id}>
+              <button className="movil__app" onClick={() => setPestana(a.id)}>
+                <img src={a.icono} alt="" className="movil__app-icono" />
+                <span>{a.nombre}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )
+  }
+
   return (
     <div className="movil">
       <main className="movil__contenido">
@@ -72,6 +97,7 @@ export default function App() {
               onClick={async () => {
                 await salir()
                 olvidarPod()
+                setPestana('inicio')
                 setEstado({ cargando: false, webId: null, error: null })
               }}
             >
@@ -80,15 +106,27 @@ export default function App() {
           </div>
         )}
       </main>
-      <nav className="movil__pestanas">
+      <nav className="movil__dock" aria-label="Apps">
+        <button className="movil__dock-btn" onClick={() => setPestana('inicio')} aria-label="Inicio">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden fill="currentColor">
+            <rect x="3" y="3" width="7" height="7" rx="2" />
+            <rect x="14" y="3" width="7" height="7" rx="2" />
+            <rect x="3" y="14" width="7" height="7" rx="2" />
+            <rect x="14" y="14" width="7" height="7" rx="2" />
+          </svg>
+        </button>
+        <span className="movil__dock-separador" />
         {APPS.map((a) => (
-          <button key={a.id} className={`movil__pestana${pestana === a.id ? ' is-activa' : ''}`} onClick={() => setPestana(a.id)}>
-            {a.nombre}
+          <button
+            key={a.id}
+            className={`movil__dock-btn${pestana === a.id ? ' is-activa' : ''}`}
+            onClick={() => setPestana(a.id)}
+            aria-label={a.nombre}
+            aria-current={pestana === a.id ? 'page' : undefined}
+          >
+            <img src={a.icono} alt="" />
           </button>
         ))}
-        <button className={`movil__pestana${pestana === 'cuenta' ? ' is-activa' : ''}`} onClick={() => setPestana('cuenta')}>
-          Cuenta
-        </button>
       </nav>
     </div>
   )

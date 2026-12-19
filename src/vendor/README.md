@@ -13,6 +13,7 @@ espacio (rama `release/3.0.0-beta`) o desde notas (`main`).
 | `calendario/renderer/` (diálogos, `MiniMes`, `VistaSemana`, `acciones.js`, `calendario.css`) | `packages/calendario/src/renderer/` |
 | `solid-core/` (`errors`, `url`, `json`, `cooperativa`) | `packages/solid-core/src/` |
 | `espacio-sdk/tema.css` | `packages/sdk/src/tema.css` |
+| `../iconos/` (íconos de las apps) | `apps/shell/src/icons/` |
 
 | `notas/sincronia.js`, `borradores.js`, `wikilinks.js` | notas: `src/notas/` |
 | `notas/vault.js` | notas: `src/pod/vault.js`, con el `fetch` inyectado y sin la copia local de espacio (en el celular no existe) |
