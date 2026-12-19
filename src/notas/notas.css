@@ -1,0 +1,156 @@
+/*
+ * Notas en el celular. Toques de 44 px como mínimo y texto de 16 px en el
+ * editor, que es el tamaño desde el que iOS no hace zoom al enfocar.
+ */
+
+.notas-movil {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.notas-movil__vacio {
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: var(--esp-space-4);
+  text-align: center;
+  color: var(--esp-text-muted);
+}
+
+.notas-movil__cabecera {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-space-1);
+  padding: var(--esp-space-2) var(--esp-space-3);
+  border-bottom: 1px solid var(--esp-border);
+}
+
+.notas-movil__titulo {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0 var(--esp-space-1);
+  font-size: var(--esp-fs-xl);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.notas-movil__titulo--nota { font-size: var(--esp-fs-lg); }
+
+.notas-movil__estado { font-size: var(--esp-fs-sm); color: var(--esp-text-muted); white-space: nowrap; }
+
+.notas-movil__btn {
+  font: inherit;
+  font-size: var(--esp-fs-lg);
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--esp-space-2);
+  border: none;
+  border-radius: var(--esp-radius-control);
+  background: none;
+  color: var(--esp-text);
+}
+.notas-movil__btn:active { background: var(--esp-hover-strong); }
+.notas-movil__btn:disabled { opacity: 0.4; }
+.notas-movil__btn--modo { font-size: var(--esp-fs); font-weight: 600; color: var(--esp-accent); }
+
+.notas-movil__aviso {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-space-2);
+  margin: var(--esp-space-2) var(--esp-space-3) 0;
+  padding: var(--esp-space-1) var(--esp-space-1) var(--esp-space-1) var(--esp-space-3);
+  border-radius: var(--esp-radius);
+  background: var(--esp-bg-sunken);
+  color: var(--esp-text);
+}
+.notas-movil__aviso--conflicto { flex-direction: column; align-items: stretch; padding: var(--esp-space-3); }
+.notas-movil__acciones { display: flex; justify-content: flex-end; gap: var(--esp-space-1); }
+.notas-movil__acciones .notas-movil__btn { font-size: var(--esp-fs); color: var(--esp-accent); }
+
+.notas-movil__nada { margin: 0; padding: var(--esp-space-4); color: var(--esp-text-muted); text-align: center; }
+
+/* --- Lista --- */
+
+.notas-movil__lista { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 96px; }
+.notas-movil__lista ul { list-style: none; margin: 0; padding: 0; }
+
+.notas-movil__entrada {
+  font: inherit;
+  width: 100%;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: var(--esp-space-3);
+  padding: 0 var(--esp-space-4);
+  border: none;
+  border-bottom: 1px solid var(--esp-border);
+  background: none;
+  color: var(--esp-text);
+  text-align: left;
+}
+.notas-movil__entrada:active { background: var(--esp-hover-strong); }
+
+.notas-movil__icono { width: 16px; text-align: center; font-size: var(--esp-fs-lg); color: var(--esp-text-muted); }
+.notas-movil__nombre { font-size: var(--esp-fs-lg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.notas-movil__nombre.is-carpeta { font-weight: 600; }
+
+.notas-movil__crear {
+  position: absolute;
+  right: var(--esp-space-4);
+  bottom: calc(var(--esp-space-4) + env(safe-area-inset-bottom));
+  width: 56px;
+  height: 56px;
+  border: none;
+  border-radius: 50%;
+  background: var(--esp-accent);
+  color: var(--esp-accent-text);
+  font-size: 28px;
+  line-height: 1;
+  box-shadow: var(--esp-elev-2);
+}
+
+/* --- Nota --- */
+
+.notas-movil__editor {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  box-sizing: border-box;
+  padding: var(--esp-space-4);
+  border: none;
+  outline: none;
+  resize: none;
+  background: var(--esp-bg);
+  color: var(--esp-text);
+  font-family: var(--esp-mono);
+  font-size: var(--esp-fs-lg);
+  line-height: 1.5;
+}
+
+.notas-movil__lectura {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 var(--esp-space-4) var(--esp-space-4);
+  font-size: var(--esp-fs-lectura);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.notas-movil__lectura h1 { font-size: var(--esp-fs-xl); margin: var(--esp-space-4) 0 var(--esp-space-2); }
+.notas-movil__lectura h2,
+.notas-movil__lectura h3 { font-size: var(--esp-fs-lg); margin: var(--esp-space-4) 0 var(--esp-space-2); }
+.notas-movil__lectura a { color: var(--esp-accent); }
+.notas-movil__lectura code { font-family: var(--esp-mono); font-size: var(--esp-fs); background: var(--esp-bg-sunken); padding: 0 4px; border-radius: 4px; }
+.notas-movil__lectura pre { background: var(--esp-bg-sunken); padding: var(--esp-space-3); border-radius: var(--esp-radius); overflow-x: auto; }
+.notas-movil__lectura pre code { padding: 0; background: none; }
+.notas-movil__lectura blockquote { margin: 0; padding-left: var(--esp-space-3); border-left: 3px solid var(--esp-border); color: var(--esp-text-muted); }
+.notas-movil__lectura img { max-width: 100%; }
+.notas-movil__lectura ul,
+.notas-movil__lectura ol { padding-left: 24px; }
+.notas-movil__lectura input[type='checkbox'] { width: 16px; height: 16px; margin: 0 var(--esp-space-2) 0 0; vertical-align: -2px; }
+.notas-movil__lectura li:has(> input[type='checkbox']) { list-style: none; margin-left: -20px; }

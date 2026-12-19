@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react'
 import CalendarioMovil from './vendor/calendario/renderer/CalendarioMovil.jsx'
 import { olvidarPod } from './host.js'
+import NotasMovil from './notas/NotasMovil.jsx'
 import { alCerrarse, entrar, restaurar, salir } from './sesion.js'
 
-/** Las apps del celular. Por ahora solo el calendario; las demás se suman aquí. */
-const APPS = [{ id: 'calendario', nombre: 'Calendario', Vista: CalendarioMovil }]
+/** Las apps del celular, en el orden de las pestañas. Las siguientes se suman aquí. */
+const APPS = [
+  { id: 'calendario', nombre: 'Calendario', Vista: CalendarioMovil },
+  { id: 'notas', nombre: 'Notas', Vista: NotasMovil },
+]
 
 function nombreDe(webId) {
   try {
@@ -35,7 +39,7 @@ export default function App() {
     return (
       <div className="movil__centro movil__entrar">
         <h1 className="movil__marca">espacio</h1>
-        <p className="movil__texto">Tu calendario, en el pod de la cooperativa.</p>
+        <p className="movil__texto">Tu calendario y tus notas, en el pod de la cooperativa.</p>
         {estado.error && <p className="movil__error">{estado.error}</p>}
         <button
           className="movil__boton"

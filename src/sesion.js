@@ -12,7 +12,7 @@ import { COOPERATIVA } from './vendor/solid-core/cooperativa.js'
  * Una cuenta a la vez, la de la cooperativa: elegir otro proveedor o tener
  * varias cuentas, como en escritorio, queda para después.
  */
-export const sesion = new Session({ clientName: 'espacio' })
+export const sesion = new Session({ clientName: 'espacio móvil' })
 
 /** A dónde vuelve el login: la raíz de la app, sin query ni hash. */
 const redirectUrl = () => new URL(import.meta.env.BASE_URL, window.location.origin).href
@@ -29,7 +29,7 @@ export async function restaurar() {
 }
 
 export function entrar() {
-  return sesion.login({ oidcIssuer: COOPERATIVA.issuer, redirectUrl: redirectUrl(), clientName: 'espacio' })
+  return sesion.login({ oidcIssuer: COOPERATIVA.issuer, redirectUrl: redirectUrl(), clientName: 'espacio móvil' })
 }
 
 export async function salir() {

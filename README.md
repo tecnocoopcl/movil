@@ -4,8 +4,15 @@ espacio en el celular: una PWA instalable en
 [movil.tecnocooperativa.cl](https://movil.tecnocooperativa.cl). Los datos viven
 en el pod del socio, los mismos que ve espacio en el escritorio.
 
-Por ahora trae el **Calendario** (`Aplicaciones/calendario/`, el mismo formato
-que espacio). Las apps siguientes se suman en `APPS` de `src/App.jsx`.
+Trae:
+
+- **Calendario**: `Aplicaciones/calendario/`, el mismo formato que espacio.
+- **Notas**: las notas Markdown de `Documentos/`, las mismas que la app de
+  notas y escribir. Se abren para leer (con `[[enlaces]]`) y se editan con un
+  toque; cada cambio queda como borrador en el teléfono y se sube al pod a los
+  pocos segundos, al volver a la lista o al salir de la app.
+
+Las apps siguientes se suman en `APPS` de `src/App.jsx`.
 
 ## Instalar en el teléfono
 

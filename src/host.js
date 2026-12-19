@@ -7,11 +7,11 @@ import { sesion } from './sesion.js'
  * `window.__espacioHost` en el celular: lo mismo que el preload expone en
  * escritorio, pero sin proceso main. Las vistas no notan la diferencia.
  *
- * Cada app recibe un fetch acotado a su carpeta del pod, como hace el
+ * Cada app recibe un fetch acotado a sus carpetas del pod, como hace el
  * broker de escritorio con `localAppFetch`: el calendario solo toca
- * `Aplicaciones/calendario/`. Aquí no hay un proceso aparte que guarde el
- * token, así que este límite protege de errores de la propia app, no de
- * código hostil en la página.
+ * `Aplicaciones/calendario/`, y notas, `Documentos/` y `Aplicaciones/notas/`.
+ * Aquí no hay un proceso aparte que guarde el token, así que este límite
+ * protege de errores de la propia app, no de código hostil en la página.
  */
 
 let pod = null
@@ -20,7 +20,7 @@ let podDe = null
 /** Raíz del pod: el `pim:storage` del perfil que contiene al WebID, o el primero. */
 async function raizDelPod() {
   const webId = sesion.info.webId
-  if (!sesion.info.isLoggedIn || !webId) throw new Error('Sin sesión: no hay pod donde guardar tu calendario.')
+  if (!sesion.info.isLoggedIn || !webId) throw new Error('Sin sesión: no se sabe dónde está tu pod.')
   if (podDe === webId && pod) return pod
   const declarados = await getPodUrlAll(webId, { fetch: sesion.fetch })
   const pods = [...new Set(declarados.map((u) => (u.endsWith('/') ? u : `${u}/`)))]
@@ -49,12 +49,12 @@ function conEtagsFuertes(init) {
   return cambio ? { ...init, headers } : init
 }
 
-/** fetch con la sesión, solo dentro de `carpeta` (ya resuelta). */
-function fetchAcotado(carpeta) {
+/** fetch con la sesión, solo dentro de `carpetas` (ya resueltas). */
+function fetchAcotado(carpetas, app) {
   return async (input, init) => {
     const raw = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
     const url = normalizeResourceUrl(raw)
-    if (!isUnder(url.href, carpeta)) throw new EspacioForbidden(`El calendario no puede tocar ${url.href}`)
+    if (!carpetas.some((c) => isUnder(url.href, c))) throw new EspacioForbidden(`${app} no puede tocar ${url.href}`)
     return sesion.fetch(url.href, conEtagsFuertes(init))
   }
 }
@@ -69,9 +69,22 @@ const calendario = crearServicioCalendario({
   getRootUrl: async () => new URL('data/', (carpetaCalendario = await appUrl())).href,
   getFetch: () => {
     if (!carpetaCalendario) throw new EspacioForbidden('El pod aún no está resuelto.')
-    return fetchAcotado(carpetaCalendario)
+    return fetchAcotado([carpetaCalendario], 'El calendario')
   },
 })
+
+/**
+ * Notas: las notas son documentos del socio (`Documentos/`, se ven también
+ * en Archivos y en escribir) y lo de la app va aparte, en
+ * `Aplicaciones/notas/`. Las mismas carpetas que declara su manifiesto en
+ * espacio (packages/catalog/apps/notas.json).
+ */
+export async function contextoNotas() {
+  const raiz = await raizDelPod()
+  const documentos = new URL('Documentos/', raiz).href
+  const app = new URL('Aplicaciones/notas/', raiz).href
+  return { documentos, app, fetch: fetchAcotado([documentos, app], 'Notas') }
+}
 
 export function instalarHost() {
   window.__espacioHost = { calendario }
