@@ -1,0 +1,84 @@
+import { getPodUrlAll } from '@inrupt/solid-client'
+import { EspacioForbidden, isUnder, normalizeResourceUrl } from './vendor/solid-core/index.js'
+import { crearServicioCalendario } from './vendor/calendario/main/servicio.js'
+import { sesion } from './sesion.js'
+
+/**
+ * `window.__espacioHost` en el celular: lo mismo que el preload expone en
+ * escritorio, pero sin proceso main. Las vistas no notan la diferencia.
+ *
+ * Cada app recibe un fetch acotado a su carpeta del pod, como hace el
+ * broker de escritorio con `localAppFetch`: el calendario solo toca
+ * `Aplicaciones/calendario/`. Aquí no hay un proceso aparte que guarde el
+ * token, así que este límite protege de errores de la propia app, no de
+ * código hostil en la página.
+ */
+
+let pod = null
+let podDe = null
+
+/** Raíz del pod: el `pim:storage` del perfil que contiene al WebID, o el primero. */
+async function raizDelPod() {
+  const webId = sesion.info.webId
+  if (!sesion.info.isLoggedIn || !webId) throw new Error('Sin sesión: no hay pod donde guardar tu calendario.')
+  if (podDe === webId && pod) return pod
+  const declarados = await getPodUrlAll(webId, { fetch: sesion.fetch })
+  const pods = [...new Set(declarados.map((u) => (u.endsWith('/') ? u : `${u}/`)))]
+  if (pods.length === 0) throw new Error(`El perfil ${webId} no declara pim:storage: no se sabe dónde está tu pod.`)
+  pod = pods.find((p) => isUnder(webId, p)) ?? pods[0]
+  podDe = webId
+  return pod
+}
+
+/**
+ * CSS compara `If-Match` en forma fuerte, y Cloudflare debilita el ETag al
+ * comprimir (ver apps/shell/electron/etag.ts). El navegador también pide
+ * gzip, así que aquí pasa lo mismo.
+ */
+function conEtagsFuertes(init) {
+  if (!init?.headers) return init
+  const headers = new Headers(init.headers)
+  let cambio = false
+  for (const nombre of ['if-match', 'if-none-match']) {
+    const valor = headers.get(nombre)
+    if (valor && /(^|,\s*)W\//.test(valor)) {
+      headers.set(nombre, valor.replace(/(^|,\s*)W\//g, '$1'))
+      cambio = true
+    }
+  }
+  return cambio ? { ...init, headers } : init
+}
+
+/** fetch con la sesión, solo dentro de `carpeta` (ya resuelta). */
+function fetchAcotado(carpeta) {
+  return async (input, init) => {
+    const raw = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+    const url = normalizeResourceUrl(raw)
+    if (!isUnder(url.href, carpeta)) throw new EspacioForbidden(`El calendario no puede tocar ${url.href}`)
+    return sesion.fetch(url.href, conEtagsFuertes(init))
+  }
+}
+
+const appUrl = async () => new URL('Aplicaciones/calendario/', await raizDelPod()).href
+
+// El servicio pide el fetch de forma síncrona; la carpeta se resuelve antes
+// de cada llamada (getRootUrl/getAppUrl van primero) y queda aquí.
+let carpetaCalendario = null
+const calendario = crearServicioCalendario({
+  getAppUrl: async () => (carpetaCalendario = await appUrl()),
+  getRootUrl: async () => new URL('data/', (carpetaCalendario = await appUrl())).href,
+  getFetch: () => {
+    if (!carpetaCalendario) throw new EspacioForbidden('El pod aún no está resuelto.')
+    return fetchAcotado(carpetaCalendario)
+  },
+})
+
+export function instalarHost() {
+  window.__espacioHost = { calendario }
+}
+
+export function olvidarPod() {
+  pod = null
+  podDe = null
+  carpetaCalendario = null
+}

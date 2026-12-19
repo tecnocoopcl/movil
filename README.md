@@ -1,0 +1,40 @@
+# movil
+
+espacio en el celular: una PWA instalable en
+[movil.tecnocooperativa.cl](https://movil.tecnocooperativa.cl). Los datos viven
+en el pod del socio, los mismos que ve espacio en el escritorio.
+
+Por ahora trae el **Calendario** (`Aplicaciones/calendario/`, el mismo formato
+que espacio). Las apps siguientes se suman en `APPS` de `src/App.jsx`.
+
+## Instalar en el teléfono
+
+- **iPhone**: abrir en Safari › Compartir › *Agregar a pantalla de inicio*.
+- **Android**: abrir en Chrome › menú › *Instalar app*.
+
+## Login
+
+Cliente web normal contra `pods.tecnocooperativa.cl`: la librería de Inrupt
+hace el registro dinámico con redirect `https` a esta misma página (en
+desarrollo, `http://localhost:5180/`). PKCE y DPoP los pone la librería.
+
+Cada app recibe un `fetch` acotado a su carpeta del pod (`src/host.js`). Como
+no hay un proceso aparte que guarde el token, ese límite protege de errores de
+la app, no de código hostil en la página.
+
+## Desarrollo
+
+```bash
+npm install
+npm run dev
+```
+
+El service worker (`public/sw.js`) solo se registra en el build: guarda la app
+para abrir sin conexión, no los datos del pod.
+
+## Deploy
+
+Push a `main` → GitHub Pages (`.github/workflows/deploy.yml`), con el dominio
+`movil.tecnocooperativa.cl` configurado en el repo.
+
+Código compartido con espacio: ver `src/vendor/README.md`.

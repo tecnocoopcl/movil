@@ -1,0 +1,24 @@
+{
+  "name": "movil",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "espacio en el celular: PWA instalable sobre el pod del socio",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "lint": "oxlint",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@inrupt/solid-client": "^2.1.2",
+    "@inrupt/solid-client-authn-browser": "^5.0.1",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.1.2",
+    "oxlint": "^1.87.0",
+    "vite": "^8.3.3"
+  }
+}

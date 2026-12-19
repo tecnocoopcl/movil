@@ -1,0 +1,77 @@
+@import './vendor/espacio-sdk/tema.css';
+
+/*
+ * El marco del celular: pantalla completa, pestañas abajo y los bordes
+ * seguros de iOS (notch y barra de inicio) respetados.
+ */
+
+html, body, #root { height: 100%; margin: 0; }
+
+body {
+  background: var(--esp-bg);
+  color: var(--esp-text);
+  font-family: var(--esp-font);
+  font-size: var(--esp-fs);
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+
+.movil {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding-top: env(safe-area-inset-top);
+  box-sizing: border-box;
+}
+
+.movil__contenido { flex: 1; min-height: 0; position: relative; }
+
+.movil__pestanas {
+  display: flex;
+  border-top: 1px solid var(--esp-border);
+  background: var(--esp-bg-elevated);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.movil__pestana {
+  flex: 1;
+  font: inherit;
+  font-size: var(--esp-fs-sm);
+  min-height: 52px;
+  border: none;
+  background: none;
+  color: var(--esp-text-muted);
+}
+.movil__pestana.is-activa { color: var(--esp-accent); font-weight: 600; }
+
+.movil__centro {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--esp-space-3);
+  padding: var(--esp-space-4);
+  box-sizing: border-box;
+  text-align: center;
+  color: var(--esp-text-muted);
+}
+
+.movil__marca { margin: 0; font-size: 32px; font-weight: 600; color: var(--esp-text); letter-spacing: -0.02em; }
+.movil__texto { margin: 0; font-size: var(--esp-fs-lg); color: var(--esp-text); }
+.movil__webid { margin: 0; font-size: var(--esp-fs-sm); word-break: break-all; }
+.movil__error { margin: 0; color: var(--esp-danger); }
+
+.movil__boton {
+  font: inherit;
+  font-size: var(--esp-fs-lg);
+  font-weight: 600;
+  min-height: 48px;
+  padding: 0 var(--esp-space-4);
+  margin-top: var(--esp-space-3);
+  border: none;
+  border-radius: var(--esp-radius);
+  background: var(--esp-accent);
+  color: var(--esp-accent-text);
+}
+.movil__boton--secundario { background: var(--esp-bg-elevated); color: var(--esp-danger); border: 1px solid var(--esp-border); }
