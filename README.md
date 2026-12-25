@@ -21,9 +21,16 @@ Las apps siguientes se suman en `APPS` de `src/App.jsx`.
 
 ## Login
 
-Cliente web normal contra `pods.tecnocooperativa.cl`: la librería de Inrupt
+Cliente web normal contra `pods.tecnocooperativa.cl`: la app
 hace el registro dinámico con redirect `https` a esta misma página (en
-desarrollo, `http://localhost:5180/`). PKCE y DPoP los pone la librería.
+desarrollo, `http://localhost:5180/`). Los
+tokens y DPoP usan las piezas de Inrupt (`oidc-client-ext`).
+
+El token de acceso dura una hora. La llave para renovarlo se guarda en el
+teléfono (`src/llave.js`) y se usa por detrás, al abrir la app o cuando hace
+falta (`src/sesion.js`). Los plazos los pone el servidor de pods: la llave dura un
+día sin uso; después la sesión se recupera pasando por el servidor sin preguntar
+nada, y a los 14 días de haber entrado hay que hacer login otra vez.
 
 Cada app recibe un `fetch` acotado a su carpeta del pod (`src/host.js`). Como
 no hay un proceso aparte que guarde el token, ese límite protege de errores de

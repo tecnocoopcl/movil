@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0
+
+- La sesión ya no se cierra a la hora: la llave para renovarla queda guardada
+  en el teléfono y se usa por detrás. Dura hasta 14 días desde el login.
+- Si no hay conexión al abrir, ofrece reintentar en vez de pedir el login.
+
 ## 0.4.0
 
 - Inicio con las apps como íconos; la cuenta se abre desde la inicial arriba.

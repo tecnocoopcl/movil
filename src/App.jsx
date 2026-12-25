@@ -4,7 +4,7 @@ import { olvidarPod } from './host.js'
 import NotasMovil from './notas/NotasMovil.jsx'
 import iconoCalendario from './iconos/calendario.svg'
 import iconoNotas from './iconos/notas.svg'
-import { alCerrarse, entrar, restaurar, salir } from './sesion.js'
+import { entrar, restaurar, salir } from './sesion.js'
 
 /** Las apps del celular, en el orden del inicio. Las siguientes se suman aquí. */
 const APPS = [
@@ -28,14 +28,25 @@ export default function App() {
   useEffect(() => {
     restaurar()
       .then((webId) => setEstado({ cargando: false, webId, error: null }))
-      .catch((err) => setEstado({ cargando: false, webId: null, error: err?.message ?? String(err) }))
-    return alCerrarse(() => {
-      olvidarPod()
-      setEstado({ cargando: false, webId: null, error: null })
-    })
+      .catch((err) =>
+        setEstado({ cargando: false, webId: null, error: err?.message ?? String(err), guardada: err?.sesionGuardada }),
+      )
   }, [])
 
   if (estado.cargando) return <div className="movil__centro">Abriendo espacio…</div>
+
+  // Falló la red al recuperar la sesión: sigue guardada, no hay que entrar de nuevo.
+  if (!estado.webId && estado.guardada) {
+    return (
+      <div className="movil__centro movil__entrar">
+        <h1 className="movil__marca">espacio</h1>
+        <p className="movil__texto">No se pudo conectar con tu pod. Tu sesión sigue guardada.</p>
+        <button className="movil__boton" onClick={() => window.location.reload()}>
+          Reintentar
+        </button>
+      </div>
+    )
+  }
 
   if (!estado.webId) {
     return (
