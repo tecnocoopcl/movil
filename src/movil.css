@@ -7,7 +7,12 @@
 
 /* 100vh y no 100%: en iOS instalada con la barra de estado translúcida, el
    100% se queda corto por el alto de esa barra y deja una franja abajo. */
-html, body, #root { height: 100vh; margin: 0; }
+html,
+body,
+#root {
+  height: 100vh;
+  margin: 0;
+}
 
 body {
   background: var(--esp-bg);
@@ -26,7 +31,12 @@ body {
   box-sizing: border-box;
 }
 
-.movil__contenido { flex: 1; min-height: 0; position: relative; }
+.movil__contenido {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow-y: auto;
+}
 
 .movil__dock {
   display: flex;
@@ -36,6 +46,7 @@ body {
   padding: var(--esp-space-2) var(--esp-space-3) max(var(--esp-space-2), env(safe-area-inset-bottom));
   border-top: 1px solid var(--esp-border);
   background: var(--esp-bg-elevated);
+  flex-shrink: 0;
 }
 
 .movil__dock-btn {
@@ -49,16 +60,37 @@ body {
   background: none;
   color: var(--esp-text-muted);
 }
-.movil__dock-btn img { width: 36px; height: 36px; opacity: 0.6; }
-.movil__dock-btn.is-activa { background: var(--esp-hover-strong); }
-.movil__dock-btn.is-activa img { opacity: 1; }
-.movil__dock-btn:active { background: var(--esp-hover-strong); }
 
-.movil__dock-separador { width: 1px; height: 28px; background: var(--esp-border); margin: 0 var(--esp-space-1); }
+.movil__dock-btn img {
+  width: 36px;
+  height: 36px;
+  opacity: 0.6;
+}
+
+.movil__dock-btn.is-activa {
+  background: var(--esp-hover-strong);
+}
+
+.movil__dock-btn.is-activa img {
+  opacity: 1;
+}
+
+.movil__dock-btn:active {
+  background: var(--esp-hover-strong);
+}
+
+.movil__dock-separador {
+  width: 1px;
+  height: 28px;
+  background: var(--esp-border);
+  margin: 0 var(--esp-space-1);
+}
 
 /* --- Inicio --- */
 
-.movil--inicio { padding: env(safe-area-inset-top) var(--esp-space-4) env(safe-area-inset-bottom); }
+.movil--inicio {
+  padding: env(safe-area-inset-top) var(--esp-space-4) env(safe-area-inset-bottom);
+}
 
 .movil__inicio-cabecera {
   display: flex;
@@ -101,8 +133,15 @@ body {
   background: none;
   color: var(--esp-text);
 }
-.movil__app:active .movil__app-icono { filter: brightness(0.85); }
-.movil__app-icono { width: 64px; height: 64px; }
+
+.movil__app:active .movil__app-icono {
+  filter: brightness(0.85);
+}
+
+.movil__app-icono {
+  width: 64px;
+  height: 64px;
+}
 
 .movil__centro {
   height: 100%;
@@ -117,10 +156,30 @@ body {
   color: var(--esp-text-muted);
 }
 
-.movil__marca { margin: 0; font-size: 32px; font-weight: 600; color: var(--esp-text); letter-spacing: -0.02em; }
-.movil__texto { margin: 0; font-size: var(--esp-fs-lg); color: var(--esp-text); }
-.movil__webid { margin: 0; font-size: var(--esp-fs-sm); word-break: break-all; }
-.movil__error { margin: 0; color: var(--esp-danger); }
+.movil__marca {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 600;
+  color: var(--esp-text);
+  letter-spacing: -0.02em;
+}
+
+.movil__texto {
+  margin: 0;
+  font-size: var(--esp-fs-lg);
+  color: var(--esp-text);
+}
+
+.movil__webid {
+  margin: 0;
+  font-size: var(--esp-fs-sm);
+  word-break: break-all;
+}
+
+.movil__error {
+  margin: 0;
+  color: var(--esp-danger);
+}
 
 .movil__boton {
   font: inherit;
@@ -134,7 +193,13 @@ body {
   background: var(--esp-accent);
   color: var(--esp-accent-text);
 }
-.movil__boton--secundario { background: var(--esp-bg-elevated); color: var(--esp-danger); border: 1px solid var(--esp-border); }
+
+.movil__boton--secundario {
+  background: var(--esp-bg-elevated);
+  color: var(--esp-danger);
+  border: 1px solid var(--esp-border);
+}
+
 .movil__boton--neutro { background: var(--esp-bg-elevated); color: var(--esp-text); border: 1px solid var(--esp-border-control); }
 .movil__boton:disabled { opacity: 0.6; }
 

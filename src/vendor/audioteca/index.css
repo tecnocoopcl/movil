@@ -1,0 +1,630 @@
+/*
+ * Estilo de tinta: negro sobre blanco, bordes de 1 px y nada que se anime,
+ * para que se lea igual en un teléfono al sol que en un lector electrónico,
+ * y para que la pantalla de tinta se refresque lo menos posible. No hay modo
+ * oscuro a propósito: es papel.
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
+:root {
+  color-scheme: light;
+  --tinta: #000;
+  --papel: #fff;
+}
+
+html {
+  /* El reproductor fijo al pie no debe tapar lo que recibe el foco. */
+  scroll-padding-bottom: var(--alto-reproductor, 0px);
+  background: var(--papel);
+  color: var(--tinta);
+}
+
+body {
+  margin: 0;
+  font: 20px/1.5 Georgia, 'Times New Roman', serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+main,
+.barra,
+.pie,
+.sin-js {
+  max-width: 72em;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+.barra {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-top: 14px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--tinta);
+}
+
+.barra nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+
+.barra [aria-current='page'] {
+  font-weight: bold;
+  text-decoration-thickness: 2px;
+}
+
+/* Volver y dónde se está: una línea discreta, pegada al título. */
+.ubicacion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 28px;
+  margin-top: 12px;
+  font-size: 0.8em;
+}
+
+.ubicacion a {
+  display: inline-block;
+  padding: 4px 0;
+  overflow-wrap: anywhere;
+}
+
+.ubicacion+h1 {
+  margin-top: 0.3em;
+}
+
+.migas {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.migas li+li::before {
+  content: '›' / '';
+  margin: 0 0.5em;
+}
+
+.saltar {
+  position: absolute;
+  left: 16px;
+  top: -5em;
+  z-index: 10;
+  padding: 8px 12px;
+  background: var(--papel);
+  border: 2px solid var(--tinta);
+}
+
+.saltar:focus {
+  top: 8px;
+}
+
+.marca {
+  font-size: 1.1em;
+  font-weight: bold;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+}
+
+/* La firma de las plataformas de la cooperativa, bajo la marca. */
+.marca-leyenda {
+  margin: 0.15em 0 0;
+  font-size: 0.75em;
+}
+
+a {
+  color: var(--tinta);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+h1 {
+  font-size: 1.6em;
+  line-height: 1.2;
+  margin: 0.8em 0 0.3em;
+  overflow-wrap: anywhere;
+}
+
+h2 {
+  font-size: 1em;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin: 2em 0 0.5em;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--tinta);
+}
+
+p {
+  margin: 0.5em 0;
+}
+
+.sobrelinea {
+  margin: 0 0 0.4em;
+  font: bold 0.68em/1.2 Arial, Helvetica, sans-serif;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.ayuda {
+  color: #333;
+  font-size: 0.78em;
+}
+
+/* La portada orienta primero y después deja elegir: buscar, descubrir o explorar. */
+.portada-inicio {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(18em, 1fr);
+  gap: 36px;
+  align-items: start;
+  margin-top: 1.5em;
+}
+
+.presentacion h1 {
+  margin-top: 0;
+  font-size: 2em;
+}
+
+.descubrimiento {
+  border: 2px solid var(--tinta);
+  padding: 16px;
+}
+
+.descubrimiento h2 {
+  margin: 0.35em 0;
+  padding: 0;
+  border: 0;
+  font-size: 1.15em;
+  line-height: 1.25;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.descubrimiento>p:not(.sobrelinea, .meta) {
+  font-size: 0.88em;
+}
+
+.descubrimiento__acciones {
+  gap: 10px 14px;
+  margin-bottom: 0;
+}
+
+.descubrimiento__acciones button {
+  font-size: 0.82em;
+}
+
+.meta {
+  font-size: 0.8em;
+  margin: 0.2em 0 0;
+}
+
+.estado {
+  margin: 1em 0;
+}
+
+/* --- Listas --- */
+
+.lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.lista>li {
+  border-bottom: 1px solid var(--tinta);
+  padding: 14px 0;
+}
+
+.lista a.titulo {
+  font-size: 1.1em;
+  font-weight: bold;
+}
+
+.fila-pieza {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.fila-pieza button {
+  flex: 0 0 auto;
+  padding: 4px 9px;
+  font-size: 0.75em;
+}
+
+.ultimas-series {
+  margin-top: 2.5em;
+}
+
+.ultimas-series>h2 {
+  margin-bottom: 0;
+}
+
+.bajada-seccion {
+  margin: 0.35em 0 1.2em;
+  font-size: 0.85em;
+}
+
+.lista-series {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--tinta);
+  border-left: 1px solid var(--tinta);
+}
+
+.tarjeta-serie {
+  display: grid;
+  grid-template-columns: 8em minmax(0, 1fr);
+  gap: 16px;
+  padding: 18px;
+  border-right: 1px solid var(--tinta);
+  border-bottom: 1px solid var(--tinta);
+}
+
+.tarjeta-serie__portada {
+  display: flex;
+  width: 100%;
+  aspect-ratio: 1;
+  border: 1px solid var(--tinta);
+}
+
+.tarjeta-serie__portada img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(1) contrast(1.1);
+}
+
+.tarjeta-serie__portada--vacia {
+  align-items: center;
+  justify-content: center;
+  font: bold 0.72em/1 Arial, Helvetica, sans-serif;
+  letter-spacing: 0.12em;
+}
+
+.tarjeta-serie h3 {
+  margin: 0.2em 0 0.35em;
+  font-size: 1.08em;
+  line-height: 1.25;
+}
+
+.tarjeta-serie__contenido>p:not(.sobrelinea) {
+  font-size: 0.82em;
+}
+
+.tarjeta-serie__acciones {
+  margin: 0.8em 0 0;
+  font-size: 0.78em;
+}
+
+.paginas {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin: 1.5em 0;
+}
+
+.paginas>span {
+  font-size: 0.8em;
+}
+
+/* --- Formularios y botones --- */
+
+.buscar {
+  display: flex;
+  gap: 8px;
+  margin: 1em 0;
+}
+
+input,
+button {
+  font: inherit;
+  color: var(--tinta);
+  background: var(--papel);
+  border: 1px solid var(--tinta);
+  border-radius: 0;
+  padding: 6px 12px;
+  margin: 0;
+}
+
+input {
+  flex: 1;
+  min-width: 0;
+}
+
+button {
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button.principal {
+  background: var(--tinta);
+  color: var(--papel);
+}
+
+/* La pieza que suena: tinta invertida y, además, la palabra «Reproduciendo». */
+button.reproduciendo {
+  background: var(--tinta);
+  color: var(--papel);
+}
+
+button:disabled {
+  cursor: default;
+  border-style: dashed;
+}
+
+button.principal:disabled {
+  background: var(--papel);
+  color: var(--tinta);
+}
+
+input:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid var(--tinta);
+  outline-offset: 2px;
+}
+
+/* --- Pieza --- */
+
+.portada {
+  display: block;
+  width: 100%;
+  max-width: 12em;
+  aspect-ratio: 1;
+  object-fit: cover;
+  filter: grayscale(1) contrast(1.1);
+  border: 1px solid var(--tinta);
+  margin: 1em 0;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 12px 20px;
+  margin: 1em 0;
+}
+
+.ficha {
+  border: 1px solid var(--tinta);
+  padding: 12px;
+  margin: 1.5em 0;
+}
+
+.ficha dt {
+  font-size: 0.8em;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.ficha dd {
+  margin: 0 0 0.6em;
+}
+
+.ficha dd:last-child {
+  margin-bottom: 0;
+}
+
+/* --- Reproductor: al pie, siempre a mano --- */
+
+.reproductor {
+  position: sticky;
+  bottom: 0;
+  background: var(--papel);
+  border-top: 2px solid var(--tinta);
+  padding: 10px 0 14px;
+}
+
+/* Mismo ancho y márgenes que la barra y el contenido (main, .barra, .pie). */
+.reproductor__interior {
+  max-width: 72em;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+.reproductor__titulo {
+  margin-top: 0;
+  font-size: 0.8em;
+  overflow-wrap: anywhere;
+}
+
+.reproductor__titulo a {
+  font-weight: bold;
+}
+
+.reproductor__cola {
+  margin-top: -0.25em;
+  margin-bottom: 0.35em;
+  font: bold 0.68em/1.2 Arial, Helvetica, sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.reproductor audio {
+  display: none;
+}
+
+.reproductor__panel {
+  display: block;
+}
+
+.reproductor__posicion {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.reproductor__tiempo {
+  flex: 0 0 auto;
+  min-width: 3.4em;
+  font: bold 0.8em/1 Arial, Helvetica, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.reproductor__tiempo:last-child {
+  text-align: right;
+}
+
+/* Barra de posición: pista de 1 px negro, lo oído en negro y un tirador
+   cuadrado de 24 × 32 px (objetivo grande, sin depender del color). */
+.reproductor input[type='range'] {
+  flex: 1 1 8em;
+  min-width: 0;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+
+.reproductor input[type='range']::-webkit-slider-runnable-track {
+  height: 10px;
+  border: 1px solid var(--tinta);
+  background: linear-gradient(to right, var(--tinta) var(--avance, 0%), var(--papel) var(--avance, 0%));
+}
+
+.reproductor input[type='range']::-moz-range-track {
+  height: 8px;
+  border: 1px solid var(--tinta);
+  background: linear-gradient(to right, var(--tinta) var(--avance, 0%), var(--papel) var(--avance, 0%));
+}
+
+.reproductor input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 24px;
+  height: 32px;
+  margin-top: -12px;
+  border: 2px solid var(--papel);
+  border-radius: 0;
+  background: var(--tinta);
+  box-shadow: 0 0 0 1px var(--tinta);
+}
+
+.reproductor input[type='range']::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 24px;
+  height: 32px;
+  border: 2px solid var(--papel);
+  border-radius: 0;
+  background: var(--tinta);
+  box-shadow: 0 0 0 1px var(--tinta);
+}
+
+.reproductor input[type='range']:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.reproductor__estado,
+.reproductor__error {
+  margin: 0.25em 0;
+  font: bold 0.75em/1.3 Arial, Helvetica, sans-serif;
+}
+
+.reproductor__estado:empty {
+  margin: 0;
+}
+
+.reproductor__error {
+  padding: 6px 10px;
+  border: 2px solid var(--tinta);
+}
+
+.reproductor__botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.reproductor__botones button {
+  flex: 1 1 auto;
+  min-height: 44px;
+  min-width: 44px;
+  font-size: 0.8em;
+  padding: 6px 10px;
+}
+
+.reproductor__jugar {
+  min-width: 8.5em;
+}
+
+/* --- Pie --- */
+
+/* El tamaño pequeño va en los párrafos, no en el pie: su ancho máximo está en
+   em y, con la letra más chica, quedaba más angosto que la barra y el
+   contenido. */
+.pie {
+  margin-top: 3em;
+  padding-top: 12px;
+  padding-bottom: 32px;
+  border-top: 2px solid var(--tinta);
+}
+
+.pie p {
+  font-size: 0.8em;
+}
+
+@media (max-width: 680px) {
+  .portada-inicio {
+    grid-template-columns: 1fr;
+  }
+
+  .reproductor__botones button {
+    min-width: calc(33% - 8px);
+  }
+
+  .lista-series {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 420px) {
+  .presentacion h1 {
+    font-size: 1.5em;
+  }
+
+  .buscar {
+    flex-direction: column;
+  }
+
+  .buscar button {
+    min-height: 44px;
+  }
+
+  .fila-pieza {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .tarjeta-serie {
+    grid-template-columns: 5.5em minmax(0, 1fr);
+    padding: 12px;
+  }
+}
+
+@media print {
+
+  .barra .buscar,
+  .reproductor,
+  .acciones button {
+    display: none;
+  }
+}
+

@@ -1,3 +1,4 @@
+import prefixSelector from 'postcss-prefix-selector'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
@@ -11,4 +12,19 @@ export default defineConfig({
   base: '/',
   build: { outDir: 'dist', emptyOutDir: true },
   server: { port: 5180, strictPort: true, host: true },
+  css: {
+    postcss: {
+      plugins: [
+        prefixSelector({
+          prefix: '.audioteca',
+          includeFiles: [/src\/vendor\/audioteca\/index\.css$/],
+          transform(prefix, selector, prefixedSelector) {
+            if ([':root', 'html', 'body'].includes(selector)) return prefix
+            if (selector === 'main') return `${prefix} .audioteca__contenido`
+            return prefixedSelector
+          },
+        }),
+      ],
+    },
+  },
 })

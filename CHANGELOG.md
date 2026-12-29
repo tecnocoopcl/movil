@@ -4,6 +4,7 @@
 
 - Avisos del calendario con la app cerrada: se activan en Cuenta, y cada
   evento elige con cuánta anticipación. Tocar el aviso abre el evento.
+- Audioteca: escuchar y buscar los audios de los socios, dentro de la app.
 
 ## 0.5.0
 

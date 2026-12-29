@@ -7,11 +7,16 @@ import NotasMovil from './notas/NotasMovil.jsx'
 import iconoCalendario from './iconos/calendario.svg'
 import iconoNotas from './iconos/notas.svg'
 import { entrar, restaurar, salir } from './sesion.js'
+import AudiotecaMovil from './vendor/audioteca/App.jsx'
+import { navegar } from './vendor/audioteca/ruta.jsx'
+import iconoAudioteca from './iconos/audioteca.svg'
+
 
 /** Las apps del celular, en el orden del inicio. Las siguientes se suman aquí. */
 const APPS = [
   { id: 'calendario', nombre: 'Calendario', icono: iconoCalendario, Vista: CalendarioMovil },
   { id: 'notas', nombre: 'Notas', icono: iconoNotas, Vista: NotasMovil },
+  { id: 'audioteca', nombre: 'Audioteca', icono: iconoAudioteca, Vista: AudiotecaMovil },
 ]
 
 function nombreDe(webId) {
@@ -35,13 +40,18 @@ function avisoTocado(hash) {
 export default function App() {
   const [estado, setEstado] = useState({ cargando: true, webId: null, error: null })
   const [aviso, setAviso] = useState(() => avisoTocado(window.location.hash))
-  const [pestana, setPestana] = useState(aviso ? 'calendario' : 'inicio')
+  const [pestana, setPestana] = useState(() => {
+    if (aviso) return 'calendario'
+    return window.location.pathname.startsWith('/audioteca') ? 'audioteca' : 'inicio'
+  })
 
   useEffect(() => {
     const abrir = (hash) => {
       const tocado = avisoTocado(hash)
       if (!tocado) return
       setAviso(tocado)
+      // Desde la audioteca, la dirección también tiene que salir de ella.
+      if (window.location.pathname.startsWith('/audioteca')) window.history.pushState({}, '', '/')
       setPestana('calendario')
     }
     // Con la app ya abierta, el service worker lo manda por mensaje.
@@ -61,12 +71,42 @@ export default function App() {
     if (estado.webId) ponerAlDiaAvisos().catch((err) => console.warn(`Avisos: ${err.message}`))
   }, [estado.webId])
 
+  function abrirPestana(id) {
+    // Ya en la audioteca, su router es quien vuelve a la portada: cambiar solo
+    // la dirección dejaría en pantalla la vista anterior.
+    if (id === 'audioteca' && pestana === 'audioteca') {
+      navegar('/')
+      return
+    }
+    const estabaEnAudioteca = window.location.pathname.startsWith('/audioteca')
+    if (id === 'audioteca' || estabaEnAudioteca) {
+      window.history.pushState({}, '', id === 'audioteca' ? '/audioteca' : '/')
+    }
+    setPestana(id)
+  }
+
   useEffect(() => {
     restaurar()
       .then((webId) => setEstado({ cargando: false, webId, error: null }))
       .catch((err) =>
-        setEstado({ cargando: false, webId: null, error: err?.message ?? String(err), guardada: err?.sesionGuardada }),
+        setEstado({
+          cargando: false,
+          webId: null,
+          error: err?.message ?? String(err),
+          guardada: err?.sesionGuardada,
+        }),
       )
+  }, [])
+
+  useEffect(() => {
+    function sincronizarPestana() {
+      setPestana(
+        window.location.pathname.startsWith('/audioteca') ? 'audioteca' : 'inicio',
+      )
+    }
+
+    window.addEventListener('popstate', sincronizarPestana)
+    return () => window.removeEventListener('popstate', sincronizarPestana)
   }, [])
 
   if (estado.cargando) return <div className="movil__centro">Abriendo espacio…</div>
@@ -117,7 +157,7 @@ export default function App() {
         <ul className="movil__apps">
           {APPS.map((a) => (
             <li key={a.id}>
-              <button className="movil__app" onClick={() => setPestana(a.id)}>
+              <button className="movil__app" onClick={() => abrirPestana(a.id)}>
                 <img src={a.icono} alt="" className="movil__app-icono" />
                 <span>{a.nombre}</span>
               </button>
@@ -156,7 +196,7 @@ export default function App() {
         )}
       </main>
       <nav className="movil__dock" aria-label="Apps">
-        <button className="movil__dock-btn" onClick={() => setPestana('inicio')} aria-label="Inicio">
+        <button className="movil__dock-btn" onClick={() => abrirPestana('inicio')} aria-label="Inicio">
           <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden fill="currentColor">
             <rect x="3" y="3" width="7" height="7" rx="2" />
             <rect x="14" y="3" width="7" height="7" rx="2" />
@@ -169,7 +209,7 @@ export default function App() {
           <button
             key={a.id}
             className={`movil__dock-btn${pestana === a.id ? ' is-activa' : ''}`}
-            onClick={() => setPestana(a.id)}
+            onClick={() => abrirPestana(a.id)}
             aria-label={a.nombre}
             aria-current={pestana === a.id ? 'page' : undefined}
           >
