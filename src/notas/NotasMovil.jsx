@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Marked } from 'marked'
 import DOMPurify from 'dompurify'
 import { contextoNotas } from '../host.js'
-import { EXTENSION, YaExiste, ConflictoPod, crearVault } from '../vendor/notas/vault.js'
+import { EXTENSION, YaExiste, ConflictoPod, crearVault, leerConfig, guardarConfig } from '../vendor/notas/vault.js'
 import { borrarBorrador, borrarBorradoresBajo, guardarBorrador, leerBorrador } from '../vendor/notas/borradores.js'
 import { hayConflicto } from '../vendor/notas/sincronia.js'
 import { carpetaDe, nombreDe, partirWikilink, resolverEnlace, rutaParaNueva } from '../vendor/notas/wikilinks.js'
@@ -33,10 +33,10 @@ function conWikilinks(texto) {
       i % 2 === 1
         ? parte
         : parte.replace(/\[\[([^[\]\n]+?)\]\]/g, (_m, interior) => {
-            const { destino, alias } = partirWikilink(interior)
-            const texto = (alias ?? destino).replace(/[[\]]/g, '')
-            return `[${texto}](#wiki:${encodeURIComponent(destino)})`
-          }),
+          const { destino, alias } = partirWikilink(interior)
+          const texto = (alias ?? destino).replace(/[[\]]/g, '')
+          return `[${texto}](#wiki:${encodeURIComponent(destino)})`
+        }),
     )
     .join('')
 }
@@ -48,13 +48,24 @@ export default function NotasMovil({ session }) {
   const [error, setError] = useState(null)
   const [carpeta, setCarpeta] = useState('')
   const [abierta, setAbierta] = useState(null) // { ruta, editar }
+  const configRef = useRef({})
+  const guardadoConfigRef = useRef(Promise.resolve())
 
   useEffect(() => {
     let cancelado = false
     setCtx(null)
     contextoNotas()
-      .then((c) => !cancelado && setCtx({ ...c, vault: crearVault(c.documentos, c.fetch) }))
-      .catch((err) => !cancelado && setError(err?.message ?? String(err)))
+      .then(async (c) => {
+        const config = await leerConfig(c.app, c.fetch)
+        if (cancelado) return
+        configRef.current = config
+
+        setCtx({ ...c, vault: crearVault(c.documentos, c.fetch) })
+        if (config.ultima) {
+          setCarpeta(carpetaDe(config.ultima))
+          setAbierta({ ruta: config.ultima, editar: false })
+        }
+      }).catch((err) => !cancelado && setError(err?.message ?? String(err)))
     return () => {
       cancelado = true
     }
@@ -63,20 +74,35 @@ export default function NotasMovil({ session }) {
   if (error) return <div className="notas-movil__vacio">{error}</div>
   if (!ctx) return <div className="notas-movil__vacio">Abriendo tus notas…</div>
 
+  function abrirNota(ruta, editar = false) {
+    setCarpeta(carpetaDe(ruta))
+    setAbierta({ ruta, editar })
+    const siguiente = { ...configRef.current, ultima: ruta }
+    configRef.current = siguiente
+    guardadoConfigRef.current = guardadoConfigRef.current.then(() =>
+      guardarConfig(ctx.app, siguiente, ctx.fetch),
+    )
+  }
+
   return abierta ? (
     <Nota
       key={abierta.ruta}
       vault={ctx.vault}
       ruta={abierta.ruta}
       editarAlAbrir={abierta.editar}
-      onAbrir={(ruta, editar = false) => setAbierta({ ruta, editar })}
+      onAbrir={abrirNota}
       onCerrar={() => {
         setCarpeta(carpetaDe(abierta.ruta))
         setAbierta(null)
       }}
     />
   ) : (
-    <Lista vault={ctx.vault} carpeta={carpeta} onCarpeta={setCarpeta} onAbrir={(ruta, editar) => setAbierta({ ruta, editar })} />
+    <Lista
+      vault={ctx.vault}
+      carpeta={carpeta}
+      onCarpeta={setCarpeta}
+      onAbrir={abrirNota}
+    />
   )
 }
 
@@ -191,6 +217,7 @@ function Nota({ vault, ruta, editarAlAbrir, onAbrir, onCerrar }) {
   const [estado, setEstado] = useState('guardado') // guardado | pendiente | guardando | error
   const [conflicto, setConflicto] = useState(null) // { enPod, etag }
   const [error, setError] = useState(null)
+  const [copiado, setCopiado] = useState(false)
 
   // Lo último que se sabe del pod: su ETag y su texto (la base de lo que se escribe).
   const etagRef = useRef(null)
@@ -320,6 +347,16 @@ function Nota({ vault, ruta, editarAlAbrir, onAbrir, onCerrar }) {
     }
   }
 
+  const copiarNota = async () => {
+    try {
+      await navigator.clipboard.writeText(textoRef.current ?? '')
+      setCopiado(true)
+    } catch {
+      setError('No se pudo copiar la nota.')
+    }
+  }
+
+
   const usarDelPod = () => {
     etagRef.current = conflicto.etag
     baseRef.current = conflicto.enPod
@@ -387,9 +424,6 @@ function Nota({ vault, ruta, editarAlAbrir, onAbrir, onCerrar }) {
         </button>
         <h1 className="notas-movil__titulo notas-movil__titulo--nota">{nombreDe(ruta)}</h1>
         {etiquetaEstado && <span className="notas-movil__estado">{etiquetaEstado}</span>}
-        <button className="notas-movil__btn" onClick={() => void borrar()} aria-label="Borrar nota">
-          🗑
-        </button>
         <button
           className="notas-movil__btn notas-movil__btn--modo"
           onClick={() => setEditar((v) => !v)}
@@ -397,6 +431,20 @@ function Nota({ vault, ruta, editarAlAbrir, onAbrir, onCerrar }) {
         >
           {editar ? 'Leer' : 'Editar'}
         </button>
+        <details className="notas-movil__menu">
+          <summary className="notas-movil__btn" aria-label="Más opciones" onClick={() => setCopiado(false)} >⋯
+          </summary>
+          <div className="notas-movil__menu-panel">
+            <button type="button" onClick={() => void copiarNota()}>
+              <span aria-live="polite">
+                {copiado ? '✓ Texto copiado' : 'Copiar texto completo'}
+              </span>
+            </button>
+            <button type="button" onClick={() => void borrar()}>
+              Eliminar nota…
+            </button>
+          </div>
+        </details>
       </header>
 
       {conflicto && (
@@ -431,6 +479,9 @@ function Nota({ vault, ruta, editarAlAbrir, onAbrir, onCerrar }) {
           onChange={(e) => cambiar(e.target.value)}
           autoFocus={editarAlAbrir}
           spellCheck
+          autocorrect="on"
+          autocapitalize="sentences"
+          lang="es"
           aria-label={`Texto de ${nombreDe(ruta)}`}
         />
       ) : (
