@@ -135,3 +135,17 @@ body {
   color: var(--esp-accent-text);
 }
 .movil__boton--secundario { background: var(--esp-bg-elevated); color: var(--esp-danger); border: 1px solid var(--esp-border); }
+.movil__boton--neutro { background: var(--esp-bg-elevated); color: var(--esp-text); border: 1px solid var(--esp-border-control); }
+.movil__boton:disabled { opacity: 0.6; }
+
+.movil__avisos {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 340px;
+  margin: var(--esp-space-3) 0;
+  padding: var(--esp-space-3) 0;
+  border-block: 1px solid var(--esp-border);
+}
+.movil__avisos-titulo { margin: 0 0 var(--esp-space-1); font-size: var(--esp-fs-lg); font-weight: 600; color: var(--esp-text); }
+.movil__avisos-texto { margin: 0; font-size: var(--esp-fs); }

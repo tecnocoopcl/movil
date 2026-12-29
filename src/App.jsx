@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import Avisos from './Avisos.jsx'
+import { olvidarAvisos, ponerAlDiaAvisos } from './avisos.js'
 import CalendarioMovil from './vendor/calendario/renderer/CalendarioMovil.jsx'
 import { olvidarPod } from './host.js'
 import NotasMovil from './notas/NotasMovil.jsx'
@@ -21,9 +23,43 @@ function nombreDe(webId) {
   }
 }
 
+/**
+ * El evento de un aviso que se tocó: `#aviso/<día>/<calendario>/<evento>.json`.
+ * Va en el hash, que no viaja a ningún servidor.
+ */
+function avisoTocado(hash) {
+  const m = /^#aviso\/(\d{4}-\d{2}-\d{2})\/(.+)$/.exec(hash)
+  return m && { dia: m[1], evento: m[2] }
+}
+
 export default function App() {
   const [estado, setEstado] = useState({ cargando: true, webId: null, error: null })
-  const [pestana, setPestana] = useState('inicio')
+  const [aviso, setAviso] = useState(() => avisoTocado(window.location.hash))
+  const [pestana, setPestana] = useState(aviso ? 'calendario' : 'inicio')
+
+  useEffect(() => {
+    const abrir = (hash) => {
+      const tocado = avisoTocado(hash)
+      if (!tocado) return
+      setAviso(tocado)
+      setPestana('calendario')
+    }
+    // Con la app ya abierta, el service worker lo manda por mensaje.
+    const alRecibir = (e) => typeof e.data?.aviso === 'string' && abrir(e.data.aviso)
+    navigator.serviceWorker?.addEventListener('message', alRecibir)
+    return () => navigator.serviceWorker?.removeEventListener('message', alRecibir)
+  }, [])
+
+  // Abierto el evento, se olvida: volver al calendario no lo abre de nuevo.
+  const alAbrirAviso = useCallback(() => {
+    setAviso(null)
+    if (window.location.hash) window.history.replaceState(null, '', window.location.pathname)
+  }, [])
+
+  useEffect(() => {
+    // Si falla, los avisos siguen con lo registrado antes.
+    if (estado.webId) ponerAlDiaAvisos().catch((err) => console.warn(`Avisos: ${err.message}`))
+  }, [estado.webId])
 
   useEffect(() => {
     restaurar()
@@ -96,16 +132,18 @@ export default function App() {
     <div className="movil">
       <main className="movil__contenido">
         {app ? (
-          <app.Vista session={session} />
+          <app.Vista session={session} aviso={aviso} onAviso={alAbrirAviso} />
         ) : (
           <div className="movil__centro movil__cuenta">
             <p className="movil__texto">
               Conectado como <strong>{nombreDe(estado.webId)}</strong>
             </p>
             <p className="movil__webid">{estado.webId}</p>
+            <Avisos />
             <button
               className="movil__boton movil__boton--secundario"
               onClick={async () => {
+                await olvidarAvisos()
                 await salir()
                 olvidarPod()
                 setPestana('inicio')

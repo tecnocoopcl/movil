@@ -86,6 +86,29 @@ export async function contextoNotas() {
   return { documentos, app, fetch: fetchAcotado([documentos, app], 'Notas') }
 }
 
+/**
+ * Para los avisos: dónde está el calendario y un fetch que alcanza sus
+ * permisos. Sin permisos propios, los hereda de más arriba, así que hay que
+ * poder leer (no escribir) los `.acl` del resto del pod.
+ */
+export async function contextoAvisos() {
+  const raiz = await raizDelPod()
+  const carpeta = new URL('Aplicaciones/calendario/data/', raiz).href
+  const leido = await calendario.cargar()
+  if (!leido.ok) throw new Error(leido.error.message)
+  return {
+    pod: raiz,
+    carpeta,
+    calendarios: leido.value.calendarios.map((c) => c.url),
+    fetch: async (input, init) => {
+      const url = normalizeResourceUrl(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url)
+      const soloLee = ['GET', 'HEAD'].includes((init?.method ?? 'GET').toUpperCase())
+      if (!isUnder(url.href, soloLee ? raiz : carpeta)) throw new EspacioForbidden(`Los avisos no pueden tocar ${url.href}`)
+      return sesion.fetch(url.href, conEtagsFuertes(init))
+    },
+  }
+}
+
 export function instalarHost() {
   window.__espacioHost = { calendario }
 }

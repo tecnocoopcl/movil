@@ -1,3 +1,5 @@
+import { esAviso } from '../shared/eventos.js'
+
 /**
  * Eventos y calendarios en JSON (ver ADR-017).
  *
@@ -26,6 +28,7 @@ export function eventoAJson(evento) {
   if (evento.lugar) datos.lugar = evento.lugar
   if (evento.descripcion) datos.descripcion = evento.descripcion
   if (evento.repeticion) datos.repeticion = evento.repeticion
+  if (esAviso(evento.aviso)) datos.aviso = evento.aviso
   if (evento.excepciones?.length) datos.excepciones = [...new Set(evento.excepciones)].sort()
   return JSON.stringify(datos, null, 2)
 }
@@ -53,6 +56,7 @@ export function eventoDesdeJson(texto, url, calendario) {
     descripcion: typeof datos.descripcion === 'string' ? datos.descripcion : '',
     repeticion: datos.repeticion && typeof datos.repeticion === 'object' ? datos.repeticion : null,
   }
+  if (esAviso(datos.aviso)) evento.aviso = datos.aviso
   if (Array.isArray(datos.excepciones) && datos.excepciones.length > 0) {
     evento.excepciones = [...new Set(datos.excepciones.filter(esFecha).map((d) => d.slice(0, 10)))].sort()
   }

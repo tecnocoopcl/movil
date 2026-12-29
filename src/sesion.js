@@ -44,6 +44,33 @@ export const sesion = {
     headers.set('dpop', await createDpopHeader(String(url), init?.method ?? 'GET', dpop))
     return fetch(url, { ...init, headers })
   },
+  /**
+   * Lo mismo para la API de la cooperativa, que exige que la prueba DPoP diga
+   * también para qué token es (`ath`, RFC 9449). La de Inrupt no lo trae.
+   */
+  async fetchApi(url, init) {
+    const { valor, dpop } = await tokenVigente()
+    const headers = new Headers(init?.headers)
+    headers.set('authorization', `DPoP ${valor}`)
+    headers.set('dpop', await pruebaConToken(url, init?.method ?? 'GET', dpop, valor))
+    return fetch(url, { ...init, headers })
+  },
+}
+
+async function pruebaConToken(destino, metodo, dpop, valor) {
+  const { origin, pathname } = new URL(destino)
+  const { kty, crv, x, y } = dpop.publicKey
+  const utf8 = (texto) => new TextEncoder().encode(texto)
+  const parte = (objeto) => base64url(utf8(JSON.stringify(objeto)))
+  const firmado = `${parte({ typ: 'dpop+jwt', alg: 'ES256', jwk: { kty, crv, x, y } })}.${parte({
+    htm: metodo.toUpperCase(),
+    htu: `${origin}${pathname}`,
+    iat: Math.floor(Date.now() / 1000),
+    jti: crypto.randomUUID(),
+    ath: base64url(new Uint8Array(await crypto.subtle.digest('SHA-256', utf8(valor)))),
+  })}`
+  const firma = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, dpop.privateKey, utf8(firmado))
+  return `${firmado}.${base64url(new Uint8Array(firma))}`
 }
 
 const vigente = () => token !== null && Date.now() < token.vence

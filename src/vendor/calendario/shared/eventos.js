@@ -19,6 +19,7 @@ import {
  *                           // con hora:    ISO con desfase ('…T10:00:00-03:00')
  *     lugar?, descripcion?,
  *     repeticion?: { frecuencia, intervalo, veces?, hasta? },
+ *     aviso?: 10,           // minutos antes; sin él, no avisa (ver AVISOS)
  *     excepciones?: ['YYYY-MM-DD', …]  // ocurrencias borradas de una serie
  *   }
  *
@@ -56,6 +57,47 @@ export function textoSobre(color) {
 
 export const SIN_TITULO = '(sin título)'
 
+// --- Avisos ------------------------------------------------------------------
+//
+// `aviso` son los minutos de anticipación con que el celular avisa del evento,
+// contados desde su inicio. Los de todo el día no tienen hora: se cuentan desde
+// las 9:00 de su primer día. Los manda la API de la cooperativa (ADR-052).
+
+/** Hora desde la que se cuenta el aviso de un evento de todo el día. */
+export const HORA_AVISO_TODO_EL_DIA = 9
+
+/** Tope de anticipación: cuatro semanas. */
+export const AVISO_MAXIMO = 28 * 24 * 60
+
+export const AVISOS = [
+  { minutos: 0, texto: 'A la hora' },
+  { minutos: 5, texto: '5 minutos antes' },
+  { minutos: 10, texto: '10 minutos antes' },
+  { minutos: 30, texto: '30 minutos antes' },
+  { minutos: 60, texto: '1 hora antes' },
+  { minutos: 1440, texto: '1 día antes' },
+]
+
+export const AVISOS_TODO_EL_DIA = [
+  { minutos: 0, texto: 'El mismo día, a las 9:00' },
+  { minutos: 1440, texto: 'El día antes, a las 9:00' },
+]
+
+/** El aviso que trae un evento nuevo. */
+export const avisoPorDefecto = (todoElDia) => (todoElDia ? 0 : 10)
+
+export const esAviso = (valor) => Number.isInteger(valor) && valor >= 0 && valor <= AVISO_MAXIMO
+
+/**
+ * Las opciones para elegir, con la del evento aunque no sea de las de siempre:
+ * abrir y guardar un evento con otro aviso no puede cambiárselo.
+ */
+export function opcionesDeAviso(todoElDia, actual) {
+  const opciones = todoElDia ? AVISOS_TODO_EL_DIA : AVISOS
+  if (actual == null || opciones.some((o) => o.minutos === actual)) return opciones
+  return [...opciones, { minutos: actual, texto: `${actual} minutos antes` }].sort((a, b) => a.minutos - b.minutos)
+}
+
 /** Instante de inicio y fin (EXCLUSIVO) de la primera ocurrencia. */
 export function rangoDelEvento(evento) {
   if (evento.todoElDia) {
@@ -86,6 +128,7 @@ export function validarEvento(evento) {
     return { ok: false, reason: 'fechas inválidas' }
   }
   if (fin < inicio) return { ok: false, reason: 'el evento termina antes de empezar' }
+  if (evento.aviso != null && !esAviso(evento.aviso)) return { ok: false, reason: 'aviso inválido' }
   const r = evento.repeticion
   if (r) {
     if (!FRECUENCIAS.includes(r.frecuencia)) return { ok: false, reason: 'frecuencia desconocida' }
@@ -347,7 +390,17 @@ export function describirRepeticion(repeticion, inicio) {
 export function eventoNuevo(calendario, inicio, { todoElDia = false } = {}) {
   if (todoElDia) {
     const dia = claveDia(inicio)
-    return { calendario, titulo: '', todoElDia: true, inicio: dia, fin: dia, lugar: '', descripcion: '', repeticion: null }
+    return {
+      calendario,
+      titulo: '',
+      todoElDia: true,
+      inicio: dia,
+      fin: dia,
+      lugar: '',
+      descripcion: '',
+      repeticion: null,
+      aviso: avisoPorDefecto(true),
+    }
   }
   const fin = new Date(inicio.getTime() + 60 * 60 * 1000)
   return {
@@ -359,6 +412,7 @@ export function eventoNuevo(calendario, inicio, { todoElDia = false } = {}) {
     lugar: '',
     descripcion: '',
     repeticion: null,
+    aviso: avisoPorDefecto(false),
   }
 }
 

@@ -1,28 +1,33 @@
-# Notificaciones del calendario (plan, sin implementar)
+# Avisos del calendario
 
-**Estado:** en pausa desde el 24-12-2026. No hay nada hecho.
+Cómo funcionan y por qué: ADR-052 de espacio.
 
-## Por qué no basta con la app
+| Dónde | Qué |
+|---|---|
+| `src/Avisos.jsx` | Activar y desactivar, en Cuenta |
+| `src/avisos.js` | Suscripción de este teléfono y registro en la API |
+| `src/permiso.js` | Lectura del calendario para la API, en el pod |
+| `public/sw.js` | Muestra el aviso y abre el evento al tocarlo |
+| `calendario.go`, `webpush.go` (`tecno-cooperativa-backend`) | Lee los calendarios y manda los avisos |
 
-Con la app cerrada, el teléfono no deja que una PWA se despierte sola a una
-hora. El aviso tiene que mandarlo un servidor (Web Push) y lo muestra el
-service worker. Sin servidor solo se puede avisar con la app abierta. En iPhone
-funciona con la app agregada a la pantalla de inicio (iOS 16.4 o posterior).
+## Ponerlo en marcha
 
-## Qué habría que hacer
+1. **API**: desplegar `tecno-cooperativa-backend`. Hasta terminar el paso 3
+   responde 503 en `/calendario/avisos`; lo demás sigue igual.
+2. **medio**, en Aplicaciones: proponer `calendario` con el servicio `api`, y
+   certificarla con la carpeta `Aplicaciones/calendario/data/` y el modo `Read`
+   (el que viene puesto es `Append`). medio deja la credencial en los secretos.
+3. **Clave VAPID**: generarla y guardarla en los secretos de `api` como
+   `CALENDARIO_VAPID`. Si se cambia después, cada teléfono se suscribe de nuevo
+   solo al abrir la app.
 
-1. **En movil:** un botón «Activar avisos» en Cuenta, que pide permiso y crea la
-   suscripción; en `public/sw.js`, mostrar el aviso y abrir el evento al tocarlo.
-2. **En la API** (`tecno-cooperativa-backend`): un módulo que guarda las
-   suscripciones, verificando la sesión Solid como el encuestador, y manda los
-   avisos a su hora. Necesita claves VAPID como secreto y sumar
-   `https://movil.tecnocooperativa.cl` a `ALLOWED_ORIGINS`.
+   ```bash
+   node -e "console.log(require('crypto').generateKeyPairSync('ec',{namedCurve:'P-256'}).privateKey.export({format:'jwk'}).d)"
+   ```
 
-## Por decidir: cómo se entera la API de los eventos
+4. **movil**: desplegar.
 
-- **Lee el calendario del pod** con identidad propia y permiso de solo lectura.
-  Avisa también de lo creado en el escritorio, pero la API puede leer el
-  calendario de quien active los avisos, y hay que certificarla en medio.
-- **El celular le manda los próximos avisos** al abrirse. Más simple y sin
-  acceso al pod, pero lo cambiado en el escritorio no se avisa bien hasta volver
-  a abrir la app en el celular.
+## Probar
+
+El service worker solo existe en el build. El aviso real hay que probarlo en un
+teléfono, con la app publicada.

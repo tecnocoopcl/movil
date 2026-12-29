@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   claveDia,
+  desdeClave,
   diasDeLaSemana,
   eventoNuevo,
   fechasDeOcurrencia,
@@ -29,8 +30,11 @@ const host = () => window.__espacioHost
  * ver ADR-010 y ADR-017); cambia la forma: en vez de mes y semana en pantalla
  * ancha, una tira con la semana, el mes desplegable y las horas del día
  * elegido, con la misma rejilla que la vista de día de escritorio. Editar usa los mismos diálogos, a pantalla completa.
+ *
+ * `aviso` es el evento de una notificación que se tocó, `{ dia, evento }`: se
+ * va a ese día y se abre.
  */
-export default function CalendarioMovil({ session }) {
+export default function CalendarioMovil({ session, aviso, onAviso }) {
   const [datos, setDatos] = useState({ calendarios: [], eventos: [] })
   const [cargando, setCargando] = useState(true)
   const [guardando, setGuardando] = useState(false)
@@ -154,6 +158,16 @@ export default function CalendarioMovil({ session }) {
       ocurrencia,
     })
   }, [])
+
+  useEffect(() => {
+    if (!aviso || cargando) return
+    const dia = desdeClave(aviso.dia)
+    setFecha(dia)
+    const evento = datos.eventos.find((e) => e.url.endsWith(`/data/${aviso.evento}`))
+    const ocurrencia = evento && ocurrenciasEnRango([evento], dia, sumarDias(dia, 1)).find((o) => o.clave === aviso.dia)
+    if (ocurrencia) abrir(ocurrencia)
+    onAviso()
+  }, [aviso, cargando, datos.eventos, abrir, onAviso])
 
   /** Ejecuta escrituras en orden y recarga; un conflicto también recarga. */
   const escribir = useCallback(

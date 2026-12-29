@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0
+
+- Avisos del calendario con la app cerrada: se activan en Cuenta, y cada
+  evento elige con cuánta anticipación. Tocar el aviso abre el evento.
+
 ## 0.5.0
 
 - La sesión ya no se cierra a la hora: la llave para renovarla queda guardada

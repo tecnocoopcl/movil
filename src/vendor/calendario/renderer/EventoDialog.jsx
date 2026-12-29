@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
+  avisoPorDefecto,
   claveDia,
   claveHora,
   describirRepeticion,
   desdeClave,
   diferenciaEnDias,
   isoLocal,
+  opcionesDeAviso,
   rangoDelEvento,
   sumarDias,
   validarEvento,
@@ -26,6 +28,7 @@ function aCampos(evento) {
     calendario: evento.calendario,
     lugar: evento.lugar ?? '',
     descripcion: evento.descripcion ?? '',
+    aviso: evento.aviso ?? null,
     frecuencia: r?.frecuencia ?? '',
     intervalo: r?.intervalo ?? 1,
     termina: r?.veces ? 'veces' : r?.hasta ? 'hasta' : 'nunca',
@@ -54,6 +57,7 @@ function aEvento(campos, original) {
     lugar: campos.lugar.trim(),
     descripcion: campos.descripcion.trim(),
     repeticion,
+    aviso: campos.aviso,
   }
 }
 
@@ -83,6 +87,10 @@ export default function EventoDialog({ borrador, esSerie, calendarios, guardando
   }, [pregunta, onCerrar])
 
   const cambiar = (parcial) => setCampos((c) => ({ ...c, ...parcial }))
+
+  // Las opciones de aviso son otras: el que había no significa lo mismo.
+  const cambiarTodoElDia = (todoElDia) =>
+    cambiar({ todoElDia, aviso: campos.aviso === null ? null : avisoPorDefecto(todoElDia) })
 
   /**
    * Mover el inicio arrastra el fin con él, conservando la duración: es lo
@@ -186,7 +194,7 @@ export default function EventoDialog({ borrador, esSerie, calendarios, guardando
         </div>
 
         <label className="calendario__check">
-          <input type="checkbox" checked={campos.todoElDia} onChange={(e) => cambiar({ todoElDia: e.target.checked })} />
+          <input type="checkbox" checked={campos.todoElDia} onChange={(e) => cambiarTodoElDia(e.target.checked)} />
           Todo el día
         </label>
 
@@ -253,6 +261,22 @@ export default function EventoDialog({ borrador, esSerie, calendarios, guardando
         {campos.frecuencia && (
           <div className="calendario__nota">{describirRepeticion(evento.repeticion, inicioMostrado)}</div>
         )}
+
+        <div className="calendario__fila">
+          <select
+            className="calendario__input calendario__input--ancho"
+            value={campos.aviso ?? ''}
+            onChange={(e) => cambiar({ aviso: e.target.value === '' ? null : Number(e.target.value) })}
+            aria-label="Aviso en el celular"
+          >
+            <option value="">Sin aviso en el celular</option>
+            {opcionesDeAviso(campos.todoElDia, borrador.todoElDia === campos.todoElDia ? borrador.aviso : null).map((o) => (
+              <option key={o.minutos} value={o.minutos}>
+                Avisar: {o.texto.toLowerCase()}
+              </option>
+            ))}
+          </select>
+        </div>
 
         <div className="calendario__fila">
           <span

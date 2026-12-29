@@ -13,6 +13,13 @@ import {
 } from './operations.js'
 
 /**
+ * Versión de `cache.json`. La 2 guarda el aviso de cada evento: una caché
+ * escrita por una versión anterior no lo trae, y creerle lo borraría al
+ * guardar el evento.
+ */
+const VERSION_CACHE = 2
+
+/**
  * El calendario como servicio, sin saber quién lo llama.
  *
  * En escritorio lo envuelve `ipc.js` (proceso main de Electron); en el
@@ -64,7 +71,8 @@ export function crearServicioCalendario({ getRootUrl, getAppUrl, getFetch }) {
     cacheCargada = true
     try {
       const datos = await leerJson(await cacheUrl(), { fetch })
-      for (const [url, entrada] of Object.entries(datos?.eventos ?? {})) {
+      if (datos?.version !== VERSION_CACHE) return
+      for (const [url, entrada] of Object.entries(datos.eventos ?? {})) {
         if (esEventoDe(root, url) && typeof entrada?.modified === 'string' && entrada.evento) {
           cache.set(url, entrada)
         }
@@ -82,7 +90,7 @@ export function crearServicioCalendario({ getRootUrl, getAppUrl, getFetch }) {
     const serie = JSON.stringify(eventos)
     if (serie === cacheGuardada) return
     try {
-      await guardarJson(await cacheUrl(), { version: 1, eventos }, { fetch })
+      await guardarJson(await cacheUrl(), { version: VERSION_CACHE, eventos }, { fetch })
       cacheGuardada = serie
     } catch {
       // Se reintenta en la próxima carga.

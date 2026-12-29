@@ -6,7 +6,8 @@ en el pod del socio, los mismos que ve espacio en el escritorio.
 
 Trae:
 
-- **Calendario**: `Aplicaciones/calendario/`, el mismo formato que espacio.
+- **Calendario**: `Aplicaciones/calendario/`, el mismo formato que espacio. Avisa
+  de los eventos con la app cerrada (`docs/notificaciones.md`).
 - **Notas**: las notas Markdown de `Documentos/`, las mismas que la app de
   notas y escribir. Se abren para leer (con `[[enlaces]]`) y se editan con un
   toque; cada cambio queda como borrador en el teléfono y se sube al pod a los
