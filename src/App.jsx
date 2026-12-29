@@ -6,6 +6,7 @@ import iconoCalendario from './iconos/calendario.svg'
 import iconoNotas from './iconos/notas.svg'
 import { entrar, restaurar, salir } from './sesion.js'
 import AudiotecaMovil from './vendor/audioteca/App.jsx'
+import { navegar } from './vendor/audioteca/ruta.jsx'
 import iconoAudioteca from './iconos/audioteca.svg'
 
 
@@ -32,6 +33,12 @@ export default function App() {
   )
 
   function abrirPestana(id) {
+    // Ya en la audioteca, su router es quien vuelve a la portada: cambiar solo
+    // la dirección dejaría en pantalla la vista anterior.
+    if (id === 'audioteca' && pestana === 'audioteca') {
+      navegar('/')
+      return
+    }
     const estabaEnAudioteca = window.location.pathname.startsWith('/audioteca')
     if (id === 'audioteca' || estabaEnAudioteca) {
       window.history.pushState({}, '', id === 'audioteca' ? '/audioteca' : '/')
