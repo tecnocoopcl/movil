@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Contactos">
+  <rect width="64" height="64" rx="14" fill="#c2577a"/>
+  <rect x="16" y="11" width="34" height="42" rx="5" fill="#fff"/>
+  <path d="M12 20h7M12 32h7M12 44h7" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="33" cy="26" r="6" fill="#c2577a"/>
+  <path d="M22 44c0-6 4.900-10 11-10s11 4 11 10z" fill="#c2577a"/>
+</svg>

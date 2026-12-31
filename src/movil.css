@@ -74,7 +74,8 @@ body {
 
 .movil__dock-btn img {
   width: 36px;
-  height: 36px;
+  max-width: 100%;
+  aspect-ratio: 1;
   opacity: 0.6;
 }
 
@@ -238,17 +239,50 @@ body {
   border: 1px solid var(--esp-border);
 }
 
-.movil__boton--neutro { background: var(--esp-bg-elevated); color: var(--esp-text); border: 1px solid var(--esp-border-control); }
 .movil__boton:disabled { opacity: 0.6; }
 
 .movil__avisos {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  max-width: 340px;
+  width: 100%;
+  max-width: 400px;
   margin: var(--esp-space-3) 0;
-  padding: var(--esp-space-3) 0;
-  border-block: 1px solid var(--esp-border);
+  text-align: left;
 }
+/* En pantallas bajas no cabe entera: crece y se desplaza, en vez de cortarse arriba. */
+.movil__cuenta { height: auto; min-height: 100%; }
 .movil__avisos-titulo { margin: 0 0 var(--esp-space-1); font-size: var(--esp-fs-lg); font-weight: 600; color: var(--esp-text); }
-.movil__avisos-texto { margin: 0; font-size: var(--esp-fs); }
+.movil__avisos-texto { margin: 0 0 var(--esp-space-2); font-size: var(--esp-fs); }
+.movil__aviso { padding: var(--esp-space-3) 0; border-top: 1px solid var(--esp-border); }
+.movil__aviso:last-child { border-bottom: 1px solid var(--esp-border); }
+.movil__aviso label { display: flex; align-items: center; gap: var(--esp-space-3); min-height: 44px; }
+.movil__aviso img { flex: none; width: 36px; height: 36px; }
+.movil__aviso span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.movil__aviso strong { font-size: var(--esp-fs-lg); font-weight: 600; color: var(--esp-text); }
+.movil__aviso small { font-size: var(--esp-fs-sm); }
+.movil__aviso .movil__error { margin-top: var(--esp-space-2); }
+
+.movil__switch {
+  appearance: none;
+  flex: none;
+  width: 50px;
+  height: 30px;
+  margin: 0;
+  padding: 3px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: var(--esp-border-control);
+  transition: background 0.15s;
+}
+.movil__switch::before {
+  content: '';
+  display: block;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s;
+}
+.movil__switch:checked { background: var(--esp-accent); }
+.movil__switch:checked::before { transform: translateX(20px); }
+.movil__switch:disabled { opacity: 0.6; }
+.movil__switch:focus-visible { outline: 2px solid var(--esp-accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .movil__switch, .movil__switch::before { transition: none; } }

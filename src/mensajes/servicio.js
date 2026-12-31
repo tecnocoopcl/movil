@@ -12,7 +12,8 @@ import { borrarDisco, discoDe } from './disco.js'
  * y se escribe en el teléfono, y el pod se pone al día aparte. Lo que se
  * escribe sin conexión sale al volver.
  *
- * Funciona mientras la app está a la vista; con la app cerrada no llega nada.
+ * Funciona mientras la app está a la vista. Con la app cerrada solo llega el aviso
+ * de la API, si se activó (`src/avisos.js`), y el mensaje se trae al abrirla.
  */
 
 /** Se espera el final de una ráfaga antes de respaldar. */
@@ -68,10 +69,18 @@ let sinLeer = 0
 export const obtenerSinLeer = () => sinLeer
 async function contar() {
   const { chats } = await mensajes.chats().catch(() => ({ chats: [] }))
+  void cerrarLeidos(chats).catch(() => {})
   const total = chats.reduce((n, c) => n + (c.silenciado ? 0 : c.noLeidos), 0)
   if (total === sinLeer) return
   sinLeer = total
   emitir('estado')
+}
+
+/** Las notificaciones de chats ya leídos, aquí o en el escritorio, se quitan. */
+async function cerrarLeidos(chats) {
+  const registro = await navigator.serviceWorker?.getRegistration()
+  const leidos = new Set(chats.filter((c) => !c.noLeidos).map((c) => `mensaje|${c.raiz}`))
+  for (const n of (await registro?.getNotifications()) ?? []) if (leidos.has(n.tag)) n.close()
 }
 
 /* ─────────────── Sincronizar ─────────────── */
@@ -99,6 +108,7 @@ async function pasada() {
   fijarEstado({ listo: estado.listo || !fallo, fallo })
   // Un envío que el servidor rechazó solo cambia en la cola: la vista tiene que releerla.
   emitir('pasada')
+  void contar()
 }
 
 // Una pasada a la vez; lo que se pida durante una corre al terminar.
@@ -193,4 +203,6 @@ export async function olvidarMensajes() {
 
 setInterval(() => void siHaceFalta(PASADA_MS).catch(() => {}), REINTENTO_MS)
 document.addEventListener('visibilitychange', () => void siHaceFalta(REINTENTO_MS).catch(() => {}))
+// El service worker recibió un aviso con la app abierta: no se espera la próxima pasada.
+navigator.serviceWorker?.addEventListener('message', (e) => e.data?.mensajeNuevo && cuenta && void sincronizar())
 window.addEventListener('online', () => void siHaceFalta(0).catch(() => {}))

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.11.0
+
+- Cuenta tiene una sección Notificaciones, con un switch por app: Calendario y
+  Mensajes.
+- Avisos de mensajes con la app cerrada. Dicen quién escribió, no el texto; tocarlos abre el chat, y los
+  chats silenciados no suenan. Con la app abierta, los mensajes llegan al tiro.
+- En Android, los avisos muestran la «e» de espacio en la barra de estado.
+
+## 0.10.0
+
+- Contactos: la misma libreta que en el escritorio. Buscar, agregar, editar y
+  borrar personas, y copiar sus direcciones. Sin conexión se puede consultar,
+  pero no cambiar.
+
 ## 0.9.0
 
 - Mensajes: los chats con otros socios, los mismos que en el escritorio. Crear

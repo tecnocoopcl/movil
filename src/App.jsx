@@ -20,11 +20,16 @@ import MensajesMovil from './mensajes/MensajesMovil.jsx'
 import { irA as irAMensajes } from './mensajes/ruta.js'
 import { escuchar, iniciarMensajes, obtenerSinLeer, olvidarMensajes } from './mensajes/servicio.js'
 import iconoMensajes from './iconos/mensajes.svg'
+import ContactosMovil from './contactos/ContactosMovil.jsx'
+import { irA as irAContactos } from './contactos/ruta.js'
+import { olvidarContactos } from './contactos/servicio.js'
+import iconoContactos from './iconos/contactos.svg'
 
 /** Las apps del celular, en el orden del inicio. Las siguientes se suman aquí. */
 const APPS = [
   { id: 'calendario', nombre: 'Calendario', icono: iconoCalendario, Vista: CalendarioMovil },
   { id: 'mensajes', nombre: 'Mensajes', icono: iconoMensajes, Vista: MensajesMovil },
+  { id: 'contactos', nombre: 'Contactos', icono: iconoContactos, Vista: ContactosMovil },
   { id: 'notas', nombre: 'Notas', icono: iconoNotas, Vista: NotasMovil },
   { id: 'archivos', nombre: 'Archivos', icono: iconoArchivos, Vista: ArchivosMovil },
   { id: 'audioteca', nombre: 'Audioteca', icono: iconoAudioteca, Vista: AudiotecaMovil },
@@ -32,8 +37,8 @@ const APPS = [
   { id: 'musica', nombre: 'Música', icono: iconoMusica },
 ]
 
-/** Las que tienen su propia dirección (`/audioteca/…`, `/musica/…`, `/archivos#…`, `/mensajes#…`). */
-const CON_RUTA = ['audioteca', 'musica', 'archivos', 'mensajes']
+/** Las que tienen su propia dirección (`/audioteca/…`, `/musica/…`, `/archivos#…`, `/mensajes#…`, `/contactos#…`). */
+const CON_RUTA = ['audioteca', 'musica', 'archivos', 'mensajes', 'contactos']
 
 function appDeLaRuta() {
   const seccion = window.location.pathname.split('/')[1]
@@ -58,6 +63,12 @@ function avisoTocado(hash) {
   return m && { dia: m[1], evento: m[2] }
 }
 
+/** El chat de un aviso que se tocó: `mensajes#c=<raíz>`. Con la app cerrada, esa es la dirección que se abre. */
+function chatTocado(aviso) {
+  const m = /^mensajes#c=(.+)$/.exec(aviso)
+  return m && decodeURIComponent(m[1])
+}
+
 /** Los mensajes sin leer, sobre el ícono. */
 function Cuenta({ n }) {
   return n > 0 && <span className="movil__sin-leer">{n > 99 ? '99+' : n}</span>
@@ -76,6 +87,12 @@ export default function App() {
 
   useEffect(() => {
     const abrir = (hash) => {
+      const chat = chatTocado(hash)
+      if (chat) {
+        irAMensajes({ vista: 'chat', raiz: chat })
+        setPestana('mensajes')
+        return
+      }
       const tocado = avisoTocado(hash)
       if (!tocado) return
       setAviso(tocado)
@@ -134,6 +151,11 @@ export default function App() {
     if (id === 'mensajes') {
       irAMensajes({ vista: 'lista' })
       setPestana('mensajes')
+      return
+    }
+    if (id === 'contactos') {
+      irAContactos({ vista: 'lista' })
+      setPestana('contactos')
       return
     }
     if (id === 'audioteca' || appDeLaRuta()) {
@@ -249,6 +271,7 @@ export default function App() {
                 onClick={async () => {
                   await olvidarAvisos()
                   await olvidarMensajes()
+                  olvidarContactos(estado.webId)
                   await salir()
                   olvidarPod()
                   setPestana('inicio')

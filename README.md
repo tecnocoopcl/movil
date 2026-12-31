@@ -10,9 +10,12 @@ Trae:
   de los eventos con la app cerrada (`docs/notificaciones.md`).
 - **Mensajes**: los chats con otros socios, los mismos que en espacio
   (`Aplicaciones/mensajes/`, en el pod de quien crea cada chat). Se guardan
-  también en el teléfono: lo que se escribe sin conexión sale al volver. Recibe
-  mientras la app está abierta; con la app cerrada todavía no avisa. No incluye
-  LoRa, que necesita la placa conectada al computador.
+  también en el teléfono: lo que se escribe sin conexión sale al volver. Con la
+  app cerrada llega un aviso, si se activa en Cuenta (`docs/notificaciones.md`).
+  No incluye LoRa, que necesita la placa conectada al computador.
+- **Contactos**: la libreta de espacio (`Aplicaciones/contactos/contactos.json`),
+  que Mensajes usa para sugerir a quién escribir. Queda una copia en el teléfono
+  para consultarla sin conexión; los cambios necesitan conexión.
 - **Notas**: las notas Markdown de `Documentos/`, las mismas que la app de
   notas y escribir. Se abren para leer (con `[[enlaces]]`) y se editan con un
   toque; cada cambio queda como borrador en el teléfono y se sube al pod a los
@@ -62,7 +65,8 @@ npm run dev
 
 El service worker (`public/sw.js`) solo se registra en el build: guarda la app
 para abrir sin conexión, no los datos del pod. Los chats van aparte, en
-IndexedDB (`src/mensajes/disco.js`), y se borran al salir de la cuenta.
+IndexedDB (`src/mensajes/disco.js`), y la copia de los contactos, en
+localStorage; ambos se borran al salir de la cuenta.
 
 ## Deploy
 

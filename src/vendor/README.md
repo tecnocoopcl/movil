@@ -20,7 +20,7 @@ espacio (rama `release/3.0.0-beta`) o desde notas (`main`).
 | `musica/` | música: `src/`, sin lo que en el celular reemplaza `src/musica/` (`App`, `Sidebar`, `TopBar`) ni el login |
 | `mensajes/main/` (`servicio`, `operations`, `rdf`), `mensajes/shared/index.js`, `mensajes/renderer/formato.js` | `packages/mensajes/src/` |
 | `almacen/index.js` | `packages/almacen/src/` |
-| `contactos/shared/` | `packages/contactos/src/shared/` |
+| `contactos/shared/`, `contactos/main/libreta.js` | `packages/contactos/src/` (`randomUUID`, de `almacen/nodo.js`) |
 | `archivos/vendor/espacio/` | `packages/archivos/src/{shared,main}/` y `solid-core/src/paths.js`; `csv.js`, de hojas. Con los imports de `archivos/scripts/vendor.sh` |
 | `archivos/componentes/`, `archivos/pod/` | archivos: `src/`, sin lo que reemplaza `src/archivos/` (`App`, `ArchivosView`, `Sidebar`, `ruta`) ni el login |
 

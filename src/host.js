@@ -11,7 +11,7 @@ import { enLosPods } from './vendor/solid-core/cooperativa.js'
  * Cada app recibe un fetch acotado a sus carpetas del pod, como hace el
  * broker de escritorio con `localAppFetch`: el calendario solo toca
  * `Aplicaciones/calendario/`; notas, `Documentos/` y `Aplicaciones/notas/`;
- * música, `Aplicaciones/musica/`; y mensajes, `Aplicaciones/mensajes/` más lo
+ * música, `Aplicaciones/musica/`; contactos, solo su archivo; y mensajes, `Aplicaciones/mensajes/` más lo
  * que se dice en `contextoMensajes`. Archivos es la excepción: administra todo el
  * pod, igual que en espacio, donde es parte del escritorio y no una mini-app.
  * Aquí no hay un proceso aparte que guarde el token, así que este límite
@@ -169,6 +169,25 @@ export async function contextoMensajes(webId, ajenos = () => []) {
       pedir((url, metodo) => isUnder(url.href, buzon) && noEsAcl(url) && (lee(metodo) || (metodo === 'DELETE' && url.href !== buzon))),
     avisar: (buzon, cuerpo, tipo) =>
       pedir((_url, metodo) => metodo === 'POST')(buzon, { method: 'POST', headers: { 'content-type': tipo }, body: cuerpo }),
+  }
+}
+
+/** Contactos: un solo archivo, que se lee y se escribe entero (nunca se borra). */
+export async function contextoContactos(webId) {
+  const raiz = await raizDelPod()
+  const url = new URL('Aplicaciones/contactos/contactos.json', raiz).href
+  return {
+    url,
+    fetch: async (pedida, init) => {
+      if (sesion.info.webId !== webId || podDe !== webId) throw new Error('Cambió la cuenta.')
+      if (pedida !== url || !['GET', 'PUT'].includes(init?.method ?? 'GET')) throw new EspacioForbidden(`Contactos no puede tocar ${pedida}`)
+      try {
+        return await sesion.fetch(url, conEspera(conEtagsFuertes(init)))
+      } catch (err) {
+        if (err instanceof TypeError || err?.name === 'TimeoutError') throw new Error('No se pudo conectar con tu pod. Intenta de nuevo.', { cause: err })
+        throw err
+      }
+    },
   }
 }
 
