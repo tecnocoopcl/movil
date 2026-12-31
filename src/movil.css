@@ -38,6 +38,15 @@ body {
   overflow-y: auto;
 }
 
+.movil__musica {
+  flex: 1;
+  min-height: 0;
+}
+
+.movil__musica[hidden] {
+  display: none;
+}
+
 .movil__dock {
   display: flex;
   align-items: center;

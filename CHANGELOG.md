@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0
+
+- Música: escuchar y buscar la música de los artistas de la cooperativa, con
+  las mismas playlists y favoritos que en el escritorio. Sigue sonando al
+  pasar a otra app, y se pausa si empieza un audio de la audioteca.
+
 ## 0.6.0
 
 - Avisos del calendario con la app cerrada: se activan en Cuenta, y cada

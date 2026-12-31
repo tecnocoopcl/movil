@@ -12,6 +12,10 @@ Trae:
   notas y escribir. Se abren para leer (con `[[enlaces]]`) y se editan con un
   toque; cada cambio queda como borrador en el teléfono y se sube al pod a los
   pocos segundos, al volver a la lista o al salir de la app.
+- **Audioteca** y **Música**: los audios y la música que publican los socios.
+  Las playlists y los artistas favoritos se guardan en
+  `Aplicaciones/musica/biblioteca.json`, el mismo archivo que usa la app de
+  música. La música sigue sonando al pasar a otra app.
 
 Las apps siguientes se suman en `APPS` de `src/App.jsx`.
 

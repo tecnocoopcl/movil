@@ -9,7 +9,8 @@ import { sesion } from './sesion.js'
  *
  * Cada app recibe un fetch acotado a sus carpetas del pod, como hace el
  * broker de escritorio con `localAppFetch`: el calendario solo toca
- * `Aplicaciones/calendario/`, y notas, `Documentos/` y `Aplicaciones/notas/`.
+ * `Aplicaciones/calendario/`; notas, `Documentos/` y `Aplicaciones/notas/`; y
+ * música, `Aplicaciones/musica/`.
  * Aquí no hay un proceso aparte que guarde el token, así que este límite
  * protege de errores de la propia app, no de código hostil en la página.
  */
@@ -84,6 +85,18 @@ export async function contextoNotas() {
   const documentos = new URL('Documentos/', raiz).href
   const app = new URL('Aplicaciones/notas/', raiz).href
   return { documentos, app, fetch: fetchAcotado([documentos, app], 'Notas') }
+}
+
+/**
+ * Música: la biblioteca de quien escucha (playlists y favoritos). El catálogo
+ * y los audios son públicos y se leen sin sesión. `vieja` es donde estaba
+ * antes de la convención de carpetas de espacio: se copia una vez.
+ */
+export async function contextoMusica() {
+  const raiz = await raizDelPod()
+  const app = new URL('Aplicaciones/musica/', raiz).href
+  const vieja = new URL('apps/musica/', raiz).href
+  return { app, vieja, fetch: fetchAcotado([app, vieja], 'Música') }
 }
 
 /**

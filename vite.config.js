@@ -24,6 +24,18 @@ export default defineConfig({
             return prefixedSelector
           },
         }),
+        prefixSelector({
+          prefix: '.musica-app',
+          includeFiles: [/src\/vendor\/musica\/musica\.css$/],
+          transform(prefix, selector, prefixedSelector) {
+            // Los tokens, y lo que se monta en <body> (menús y ventanas).
+            if (selector === ':root' || /^\.(menu|about-modal|video-modal)/.test(selector)) return selector
+            if (selector === 'body' || selector.startsWith(prefix)) return selector.replace('body', prefix)
+            if (selector.startsWith('.con-player')) return prefix + selector
+            if (selector.startsWith(':root')) return selector.replace(' ', ` ${prefix} `)
+            return prefixedSelector
+          },
+        }),
       ],
     },
   },

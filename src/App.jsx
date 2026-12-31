@@ -10,14 +10,26 @@ import { entrar, restaurar, salir } from './sesion.js'
 import AudiotecaMovil from './vendor/audioteca/App.jsx'
 import { navegar } from './vendor/audioteca/ruta.jsx'
 import iconoAudioteca from './iconos/audioteca.svg'
-
+import MusicaMovil from './musica/MusicaMovil.jsx'
+import { navegar as navegarMusica } from './vendor/musica/ruta.jsx'
+import iconoMusica from './iconos/musica.svg'
 
 /** Las apps del celular, en el orden del inicio. Las siguientes se suman aquí. */
 const APPS = [
   { id: 'calendario', nombre: 'Calendario', icono: iconoCalendario, Vista: CalendarioMovil },
   { id: 'notas', nombre: 'Notas', icono: iconoNotas, Vista: NotasMovil },
   { id: 'audioteca', nombre: 'Audioteca', icono: iconoAudioteca, Vista: AudiotecaMovil },
+  // Sin Vista: queda montada aparte para que siga sonando (ver el final de App).
+  { id: 'musica', nombre: 'Música', icono: iconoMusica },
 ]
+
+/** Las que tienen su propia dirección (`/audioteca/…`, `/musica/…`). */
+const CON_RUTA = ['audioteca', 'musica']
+
+function appDeLaRuta() {
+  const seccion = window.location.pathname.split('/')[1]
+  return CON_RUTA.includes(seccion) ? seccion : null
+}
 
 function nombreDe(webId) {
   try {
@@ -42,16 +54,19 @@ export default function App() {
   const [aviso, setAviso] = useState(() => avisoTocado(window.location.hash))
   const [pestana, setPestana] = useState(() => {
     if (aviso) return 'calendario'
-    return window.location.pathname.startsWith('/audioteca') ? 'audioteca' : 'inicio'
+    return appDeLaRuta() ?? 'inicio'
   })
+  // Desde que se abre Música, sigue montada hasta cerrar la sesión.
+  const [musicaAbierta, setMusicaAbierta] = useState(false)
+  if (pestana === 'musica' && !musicaAbierta) setMusicaAbierta(true)
 
   useEffect(() => {
     const abrir = (hash) => {
       const tocado = avisoTocado(hash)
       if (!tocado) return
       setAviso(tocado)
-      // Desde la audioteca, la dirección también tiene que salir de ella.
-      if (window.location.pathname.startsWith('/audioteca')) window.history.pushState({}, '', '/')
+      // Desde una app con dirección propia, también hay que salir de ella.
+      if (appDeLaRuta()) window.history.pushState({}, '', '/')
       setPestana('calendario')
     }
     // Con la app ya abierta, el service worker lo manda por mensaje.
@@ -78,8 +93,13 @@ export default function App() {
       navegar('/')
       return
     }
-    const estabaEnAudioteca = window.location.pathname.startsWith('/audioteca')
-    if (id === 'audioteca' || estabaEnAudioteca) {
+    // Música sigue montada: siempre es su router quien la lleva a la portada.
+    if (id === 'musica') {
+      navegarMusica('/')
+      setPestana('musica')
+      return
+    }
+    if (id === 'audioteca' || appDeLaRuta()) {
       window.history.pushState({}, '', id === 'audioteca' ? '/audioteca' : '/')
     }
     setPestana(id)
@@ -100,9 +120,7 @@ export default function App() {
 
   useEffect(() => {
     function sincronizarPestana() {
-      setPestana(
-        window.location.pathname.startsWith('/audioteca') ? 'audioteca' : 'inicio',
-      )
+      setPestana(appDeLaRuta() ?? 'inicio')
     }
 
     window.addEventListener('popstate', sincronizarPestana)
@@ -145,78 +163,89 @@ export default function App() {
   const session = { webId: estado.webId }
   const app = APPS.find((a) => a.id === pestana)
 
-  if (pestana === 'inicio') {
-    return (
-      <div className="movil movil--inicio">
-        <header className="movil__inicio-cabecera">
-          <h1 className="movil__marca">espacio</h1>
-          <button className="movil__cuenta-btn" onClick={() => setPestana('cuenta')} aria-label="Cuenta">
-            {nombreDe(estado.webId).slice(0, 1).toUpperCase()}
-          </button>
-        </header>
-        <ul className="movil__apps">
-          {APPS.map((a) => (
-            <li key={a.id}>
-              <button className="movil__app" onClick={() => abrirPestana(a.id)}>
-                <img src={a.icono} alt="" className="movil__app-icono" />
-                <span>{a.nombre}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </div>
-    )
-  }
+  const enInicio = pestana === 'inicio'
 
+  // Un solo árbol para el inicio y las apps: Música no cambia de lugar en él,
+  // y por eso no se desmonta (ni se corta) al pasar de una a otra.
   return (
-    <div className="movil">
-      <main className="movil__contenido">
-        {app ? (
-          <app.Vista session={session} aviso={aviso} onAviso={alAbrirAviso} />
-        ) : (
-          <div className="movil__centro movil__cuenta">
-            <p className="movil__texto">
-              Conectado como <strong>{nombreDe(estado.webId)}</strong>
-            </p>
-            <p className="movil__webid">{estado.webId}</p>
-            <Avisos />
-            <button
-              className="movil__boton movil__boton--secundario"
-              onClick={async () => {
-                await olvidarAvisos()
-                await salir()
-                olvidarPod()
-                setPestana('inicio')
-                setEstado({ cargando: false, webId: null, error: null })
-              }}
-            >
-              Salir
+    <div className={`movil${enInicio ? ' movil--inicio' : ''}`}>
+      {enInicio && (
+        <div>
+          <header className="movil__inicio-cabecera">
+            <h1 className="movil__marca">espacio</h1>
+            <button className="movil__cuenta-btn" onClick={() => setPestana('cuenta')} aria-label="Cuenta">
+              {nombreDe(estado.webId).slice(0, 1).toUpperCase()}
             </button>
-          </div>
-        )}
-      </main>
-      <nav className="movil__dock" aria-label="Apps">
-        <button className="movil__dock-btn" onClick={() => abrirPestana('inicio')} aria-label="Inicio">
-          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden fill="currentColor">
-            <rect x="3" y="3" width="7" height="7" rx="2" />
-            <rect x="14" y="3" width="7" height="7" rx="2" />
-            <rect x="3" y="14" width="7" height="7" rx="2" />
-            <rect x="14" y="14" width="7" height="7" rx="2" />
-          </svg>
-        </button>
-        <span className="movil__dock-separador" />
-        {APPS.map((a) => (
-          <button
-            key={a.id}
-            className={`movil__dock-btn${pestana === a.id ? ' is-activa' : ''}`}
-            onClick={() => abrirPestana(a.id)}
-            aria-label={a.nombre}
-            aria-current={pestana === a.id ? 'page' : undefined}
-          >
-            <img src={a.icono} alt="" />
+          </header>
+          <ul className="movil__apps">
+            {APPS.map((a) => (
+              <li key={a.id}>
+                <button className="movil__app" onClick={() => abrirPestana(a.id)}>
+                  <img src={a.icono} alt="" className="movil__app-icono" />
+                  <span>{a.nombre}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {!enInicio && pestana !== 'musica' && (
+        <main className="movil__contenido">
+          {app ? (
+            <app.Vista session={session} aviso={aviso} onAviso={alAbrirAviso} />
+          ) : (
+            <div className="movil__centro movil__cuenta">
+              <p className="movil__texto">
+                Conectado como <strong>{nombreDe(estado.webId)}</strong>
+              </p>
+              <p className="movil__webid">{estado.webId}</p>
+              <Avisos />
+              <button
+                className="movil__boton movil__boton--secundario"
+                onClick={async () => {
+                  await olvidarAvisos()
+                  await salir()
+                  olvidarPod()
+                  setPestana('inicio')
+                  setMusicaAbierta(false)
+                  setEstado({ cargando: false, webId: null, error: null })
+                }}
+              >
+                Salir
+              </button>
+            </div>
+          )}
+        </main>
+      )}
+      {musicaAbierta && (
+        <main className="movil__musica" hidden={pestana !== 'musica'}>
+          <MusicaMovil session={session} />
+        </main>
+      )}
+      {!enInicio && (
+        <nav className="movil__dock" aria-label="Apps">
+          <button className="movil__dock-btn" onClick={() => abrirPestana('inicio')} aria-label="Inicio">
+            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden fill="currentColor">
+              <rect x="3" y="3" width="7" height="7" rx="2" />
+              <rect x="14" y="3" width="7" height="7" rx="2" />
+              <rect x="3" y="14" width="7" height="7" rx="2" />
+              <rect x="14" y="14" width="7" height="7" rx="2" />
+            </svg>
           </button>
-        ))}
-      </nav>
+          <span className="movil__dock-separador" />
+          {APPS.map((a) => (
+            <button
+              key={a.id}
+              className={`movil__dock-btn${pestana === a.id ? ' is-activa' : ''}`}
+              onClick={() => abrirPestana(a.id)}
+              aria-label={a.nombre}
+              aria-current={pestana === a.id ? 'page' : undefined}
+            >
+              <img src={a.icono} alt="" />
+            </button>
+          ))}
+        </nav>
+      )}
     </div>
   )
 }
