@@ -1,0 +1,124 @@
+/*
+ * Mensajes en el celular. Toques de 44 px como mínimo y campos de 16 px, que
+ * es el tamaño desde el que iOS no hace zoom al enfocar.
+ */
+
+.msj { height: 100%; display: flex; flex-direction: column; position: relative; background: var(--esp-bg); }
+.msj button { font: inherit; color: inherit; }
+/* Fuera del marco de la app: el borde seguro de arriba (instalada en iOS) va aquí. */
+.msj--teclado { position: fixed; left: 0; right: 0; z-index: 10; box-sizing: border-box; padding-top: env(safe-area-inset-top); }
+
+.msj__cabecera {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-space-1);
+  padding: var(--esp-space-2) var(--esp-space-3);
+  border-bottom: 1px solid var(--esp-border);
+  flex-shrink: 0;
+}
+.msj__titulo { flex: 1; min-width: 0; margin: 0; font-size: var(--esp-fs-lg); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.msj__titulo--lista { padding: 0 var(--esp-space-1); font-size: var(--esp-fs-xl); }
+.msj .msj__btn { min-width: 44px; min-height: 44px; padding: 0; border: none; border-radius: var(--esp-radius-control); background: none; font-size: var(--esp-fs-xl); }
+.msj__btn:active { background: var(--esp-hover-strong); }
+.msj__btn:disabled { opacity: 0.4; }
+.msj__persona { flex: 1; min-width: 0; min-height: 44px; padding: 0; border: none; background: none; text-align: left; }
+.msj__persona span { font-size: var(--esp-fs-sm); color: var(--esp-text-muted); }
+
+.msj__aviso { margin: 0; padding: var(--esp-space-2) var(--esp-space-4); background: var(--esp-bg-sunken); font-size: var(--esp-fs-sm); color: var(--esp-text-muted); }
+.msj__error { margin: 0; color: var(--esp-danger); }
+.msj__error--barra { padding: var(--esp-space-2) var(--esp-space-4); }
+.msj__nada { margin: 0; padding: var(--esp-space-4); color: var(--esp-text-muted); text-align: center; }
+.msj__nota { margin: 0; font-size: var(--esp-fs-sm); color: var(--esp-text-muted); }
+.msj__nota--centro { max-width: 300px; margin: 0 auto; text-align: center; }
+
+/* --- Lista --- */
+
+.msj__lista { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 96px; }
+.msj__lista ul { list-style: none; margin: 0; padding: 0; }
+.msj__fila {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  gap: 2px var(--esp-space-3);
+  align-items: center;
+  padding: var(--esp-space-3) var(--esp-space-4);
+  border: none;
+  border-bottom: 1px solid var(--esp-border);
+  background: none;
+  text-align: left;
+}
+.msj__fila:active { background: var(--esp-hover-strong); }
+.msj__inicial { grid-row: span 2; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--esp-selected); font-size: var(--esp-fs-lg); font-weight: 600; }
+.msj__fila-titulo { font-size: var(--esp-fs-lg); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.msj__fila-hora { font-size: var(--esp-fs-sm); color: var(--esp-text-muted); }
+.msj__fila-previa { grid-column: 2; min-height: 20px; line-height: 20px; color: var(--esp-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.msj__cuenta { justify-self: end; box-sizing: border-box; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--esp-accent); color: var(--esp-accent-text); font-size: var(--esp-fs-sm); line-height: 20px; text-align: center; }
+.msj__cuenta.is-silenciada { background: var(--esp-hover-strong); color: var(--esp-text); }
+
+.msj .msj__crear {
+  position: absolute;
+  right: var(--esp-space-4);
+  bottom: var(--esp-space-4);
+  width: 56px;
+  height: 56px;
+  border: none;
+  border-radius: 50%;
+  background: var(--esp-accent);
+  color: var(--esp-accent-text);
+  font-size: 28px;
+  line-height: 1;
+  box-shadow: var(--esp-elev-2);
+}
+
+/* --- Formularios --- */
+
+.msj__formulario { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--esp-space-4); padding: var(--esp-space-4); }
+.msj__campo { display: flex; flex-direction: column; gap: var(--esp-space-1); color: var(--esp-text-muted); }
+.msj :is(input, textarea) {
+  font: inherit;
+  font-size: var(--esp-fs-lg);
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--esp-space-3);
+  border: 1px solid var(--esp-border-control);
+  border-radius: var(--esp-radius-control);
+  background: var(--esp-bg-elevated);
+  color: var(--esp-text);
+}
+.msj .msj__primario { min-height: 48px; flex-shrink: 0; border: none; border-radius: var(--esp-radius); background: var(--esp-accent); color: var(--esp-accent-text); font-size: var(--esp-fs-lg); font-weight: 600; }
+.msj__primario:disabled { opacity: 0.5; }
+.msj__contactos { list-style: none; margin: 0; padding: 0; max-height: 40vh; overflow-y: auto; flex-shrink: 0; border: 1px solid var(--esp-border); border-radius: var(--esp-radius); }
+.msj__contactos button { width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: var(--esp-space-3); padding: 0 var(--esp-space-3); border: none; background: none; text-align: left; }
+.msj__contactos button:active { background: var(--esp-hover-strong); }
+.msj__contactos small { font-size: var(--esp-fs-sm); color: var(--esp-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* --- Un chat --- */
+
+.msj__detalles { flex-shrink: 0; max-height: 60%; overflow-y: auto; display: flex; flex-direction: column; gap: var(--esp-space-2); padding: var(--esp-space-3) var(--esp-space-4); border-bottom: 1px solid var(--esp-border); background: var(--esp-bg-elevated); }
+.msj__detalles p { margin: 0; overflow-wrap: anywhere; }
+.msj__detalles form { display: flex; flex-direction: column; gap: var(--esp-space-2); }
+.msj__acciones { display: flex; flex-wrap: wrap; gap: var(--esp-space-2); }
+.msj__acciones button { min-height: 44px; padding: 0 var(--esp-space-4); border: 1px solid var(--esp-border-control); border-radius: var(--esp-radius-control); background: none; }
+.msj__acciones button:disabled { opacity: 0.5; }
+
+.msj__conversacion { flex: 1; min-height: 0; overflow-y: auto; overflow-anchor: none; overscroll-behavior: contain; padding: var(--esp-space-3) var(--esp-space-3); }
+.msj__mas { display: block; min-height: 44px; margin: 0 auto; padding: 0 var(--esp-space-4); border: none; background: none; }
+.msj .msj__mas { color: var(--esp-accent); }
+.msj__grupo { display: flex; flex-direction: column; }
+.msj__dia { align-self: center; margin: var(--esp-space-3) 0 var(--esp-space-2); font-size: var(--esp-fs-sm); color: var(--esp-text-muted); }
+.msj__mensaje { display: flex; flex-direction: column; align-items: flex-start; margin: 2px 0; }
+.msj__mensaje.es-mio { align-items: flex-end; }
+.msj__burbuja { max-width: 80%; box-sizing: border-box; padding: var(--esp-space-2) var(--esp-space-3); border-radius: var(--esp-radius-lg); background: var(--esp-hover-strong); }
+.es-mio .msj__burbuja { background: var(--esp-accent); color: var(--esp-accent-text); }
+.msj__burbuja strong { font-size: var(--esp-fs-sm); }
+.msj__burbuja p { margin: 0; font-size: var(--esp-fs-lg); line-height: 1.35; white-space: pre-wrap; overflow-wrap: anywhere; }
+.msj__pie { display: block; text-align: right; font-size: var(--esp-fs-sm); }
+.msj__fallo { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 var(--esp-space-2); font-size: var(--esp-fs-sm); color: var(--esp-text-muted); }
+.msj__fallo span { flex-basis: 100%; padding-top: var(--esp-space-1); text-align: right; }
+.msj__fallo button { min-height: 44px; padding: 0 var(--esp-space-2); border: none; background: none; color: var(--esp-accent); }
+
+.msj__redactar { flex-shrink: 0; display: flex; align-items: flex-end; gap: var(--esp-space-2); padding: var(--esp-space-2) var(--esp-space-3); border-top: 1px solid var(--esp-border); }
+.msj__redactar textarea { flex: 1; min-width: 0; max-height: 132px; padding: 10px var(--esp-space-3); line-height: 22px; border-radius: 22px; resize: none; field-sizing: content; }
+.msj .msj__enviar { flex: none; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: none; border-radius: 50%; background: var(--esp-accent); color: var(--esp-accent-text); }
+.msj__enviar:disabled { opacity: 0.4; }

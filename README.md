@@ -8,6 +8,11 @@ Trae:
 
 - **Calendario**: `Aplicaciones/calendario/`, el mismo formato que espacio. Avisa
   de los eventos con la app cerrada (`docs/notificaciones.md`).
+- **Mensajes**: los chats con otros socios, los mismos que en espacio
+  (`Aplicaciones/mensajes/`, en el pod de quien crea cada chat). Se guardan
+  también en el teléfono: lo que se escribe sin conexión sale al volver. Recibe
+  mientras la app está abierta; con la app cerrada todavía no avisa. No incluye
+  LoRa, que necesita la placa conectada al computador.
 - **Notas**: las notas Markdown de `Documentos/`, las mismas que la app de
   notas y escribir. Se abren para leer (con `[[enlaces]]`) y se editan con un
   toque; cada cambio queda como borrador en el teléfono y se sube al pod a los
@@ -42,7 +47,9 @@ día sin uso; después la sesión se recupera pasando por el servidor sin pregun
 nada, y a los 14 días de haber entrado hay que hacer login otra vez.
 
 Cada app recibe un `fetch` acotado a su carpeta del pod (`src/host.js`), salvo
-Archivos, que llega a todo el servidor de pods, y a nada fuera de él. Como
+Archivos, que llega a todo el servidor de pods, y a nada fuera de él. Mensajes
+llega además a los chats ajenos en que participa el socio (leer y anexar) y a
+los buzones. Como
 no hay un proceso aparte que guarde el token, ese límite protege de errores de
 la app, no de código hostil en la página.
 
@@ -54,7 +61,8 @@ npm run dev
 ```
 
 El service worker (`public/sw.js`) solo se registra en el build: guarda la app
-para abrir sin conexión, no los datos del pod.
+para abrir sin conexión, no los datos del pod. Los chats van aparte, en
+IndexedDB (`src/mensajes/disco.js`), y se borran al salir de la cuenta.
 
 ## Deploy
 

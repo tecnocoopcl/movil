@@ -10,8 +10,9 @@ import { enLosPods } from './vendor/solid-core/cooperativa.js'
  *
  * Cada app recibe un fetch acotado a sus carpetas del pod, como hace el
  * broker de escritorio con `localAppFetch`: el calendario solo toca
- * `Aplicaciones/calendario/`; notas, `Documentos/` y `Aplicaciones/notas/`; y
- * música, `Aplicaciones/musica/`. Archivos es la excepción: administra todo el
+ * `Aplicaciones/calendario/`; notas, `Documentos/` y `Aplicaciones/notas/`;
+ * música, `Aplicaciones/musica/`; y mensajes, `Aplicaciones/mensajes/` más lo
+ * que se dice en `contextoMensajes`. Archivos es la excepción: administra todo el
  * pod, igual que en espacio, donde es parte del escritorio y no una mini-app.
  * Aquí no hay un proceso aparte que guarde el token, así que este límite
  * protege de errores de la propia app, no de código hostil en la página.
@@ -119,6 +120,56 @@ export async function fetchArchivos(input, init) {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
   if (!enLosPods(url)) throw new EspacioForbidden(`${url} está fuera del servidor de pods.`)
   return sesion.fetch(url, conEtagsFuertes(init))
+}
+
+/** El archivo de mensajes de un día, lo único que se escribe en un chat ajeno. */
+const ARCHIVO_DEL_DIA = /\/\d{4}\/\d{2}\/\d{2}\/chat\.ttl$/
+/** Sin esto, una red que no responde dejaría detenida la sincronización. */
+const ESPERA_MS = 30_000
+
+const conEspera = (init) => ({ ...init, signal: init?.signal ?? AbortSignal.timeout(ESPERA_MS) })
+const noEsAcl = (url) => !url.pathname.endsWith('.acl')
+
+/**
+ * Mensajes: los chats propios están en `Aplicaciones/mensajes/`; los ajenos,
+ * en el pod de quien los creó. De esos (`ajenos()`, las raíces de la lista del
+ * socio) se lee todo y solo se anexa al archivo de cada día, igual que en el
+ * broker de espacio. Además, el buzón propio (leer y borrar), dejar avisos en
+ * el de otro socio (solo POST) y leer los contactos.
+ *
+ * Todo deja de responder si cambia la cuenta: nada va al pod de otra.
+ */
+export async function contextoMensajes(webId, ajenos = () => []) {
+  const vigente = () => sesion.info.webId === webId
+  const raiz = await raizDelPod()
+  if (!vigente()) throw new Error('Cambió la cuenta.')
+  const app = new URL('Aplicaciones/mensajes/', raiz).href
+  const contactos = new URL('Aplicaciones/contactos/contactos.json', raiz).href
+
+  const pedir = (permitido) => async (input, init) => {
+    if (!vigente()) throw new Error('Cambió la cuenta.')
+    const url = normalizeResourceUrl(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url)
+    const metodo = (init?.method ?? 'GET').toUpperCase()
+    if (!enLosPods(url.href) || !permitido(url, metodo)) throw new EspacioForbidden(`Mensajes no puede tocar ${url.href}`)
+    return sesion.fetch(url.href, conEspera(conEtagsFuertes(init)))
+  }
+  const lee = (metodo) => metodo === 'GET' || metodo === 'HEAD'
+
+  return {
+    raiz,
+    base: app,
+    contactos,
+    fetch: pedir((url, metodo) => {
+      if (isUnder(url.href, app)) return true
+      if (url.href === contactos) return lee(metodo)
+      if (!noEsAcl(url) || !ajenos().some((chat) => isUnder(url.href, chat))) return false
+      return lee(metodo) || (metodo === 'PATCH' && ARCHIVO_DEL_DIA.test(url.pathname))
+    }),
+    fetchBuzon: (buzon) =>
+      pedir((url, metodo) => isUnder(url.href, buzon) && noEsAcl(url) && (lee(metodo) || (metodo === 'DELETE' && url.href !== buzon))),
+    avisar: (buzon, cuerpo, tipo) =>
+      pedir((_url, metodo) => metodo === 'POST')(buzon, { method: 'POST', headers: { 'content-type': tipo }, body: cuerpo }),
+  }
 }
 
 /**

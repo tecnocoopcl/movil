@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import Avisos from './Avisos.jsx'
 import { olvidarAvisos, ponerAlDiaAvisos } from './avisos.js'
 import CalendarioMovil from './vendor/calendario/renderer/CalendarioMovil.jsx'
@@ -16,10 +16,15 @@ import iconoMusica from './iconos/musica.svg'
 import ArchivosMovil from './archivos/ArchivosMovil.jsx'
 import { irA as irAArchivos } from './archivos/ruta.js'
 import iconoArchivos from './iconos/archivos.svg'
+import MensajesMovil from './mensajes/MensajesMovil.jsx'
+import { irA as irAMensajes } from './mensajes/ruta.js'
+import { escuchar, iniciarMensajes, obtenerSinLeer, olvidarMensajes } from './mensajes/servicio.js'
+import iconoMensajes from './iconos/mensajes.svg'
 
 /** Las apps del celular, en el orden del inicio. Las siguientes se suman aquí. */
 const APPS = [
   { id: 'calendario', nombre: 'Calendario', icono: iconoCalendario, Vista: CalendarioMovil },
+  { id: 'mensajes', nombre: 'Mensajes', icono: iconoMensajes, Vista: MensajesMovil },
   { id: 'notas', nombre: 'Notas', icono: iconoNotas, Vista: NotasMovil },
   { id: 'archivos', nombre: 'Archivos', icono: iconoArchivos, Vista: ArchivosMovil },
   { id: 'audioteca', nombre: 'Audioteca', icono: iconoAudioteca, Vista: AudiotecaMovil },
@@ -27,8 +32,8 @@ const APPS = [
   { id: 'musica', nombre: 'Música', icono: iconoMusica },
 ]
 
-/** Las que tienen su propia dirección (`/audioteca/…`, `/musica/…`, `/archivos#…`). */
-const CON_RUTA = ['audioteca', 'musica', 'archivos']
+/** Las que tienen su propia dirección (`/audioteca/…`, `/musica/…`, `/archivos#…`, `/mensajes#…`). */
+const CON_RUTA = ['audioteca', 'musica', 'archivos', 'mensajes']
 
 function appDeLaRuta() {
   const seccion = window.location.pathname.split('/')[1]
@@ -51,6 +56,11 @@ function nombreDe(webId) {
 function avisoTocado(hash) {
   const m = /^#aviso\/(\d{4}-\d{2}-\d{2})\/(.+)$/.exec(hash)
   return m && { dia: m[1], evento: m[2] }
+}
+
+/** Los mensajes sin leer, sobre el ícono. */
+function Cuenta({ n }) {
+  return n > 0 && <span className="movil__sin-leer">{n > 99 ? '99+' : n}</span>
 }
 
 export default function App() {
@@ -90,6 +100,9 @@ export default function App() {
     if (estado.webId) ponerAlDiaAvisos().catch((err) => console.warn(`Avisos: ${err.message}`))
   }, [estado.webId])
 
+  // Los mensajes se reciben con cualquier app a la vista.
+  const sinLeer = useSyncExternalStore(escuchar, obtenerSinLeer)
+
   // Desde Archivos: la nota se abre en Notas, no en una vista previa.
   const [nota, setNota] = useState(null)
   function abrirNota(ruta) {
@@ -118,6 +131,11 @@ export default function App() {
       setPestana('archivos')
       return
     }
+    if (id === 'mensajes') {
+      irAMensajes({ vista: 'lista' })
+      setPestana('mensajes')
+      return
+    }
     if (id === 'audioteca' || appDeLaRuta()) {
       window.history.pushState({}, '', id === 'audioteca' ? '/audioteca' : '/')
     }
@@ -126,7 +144,11 @@ export default function App() {
 
   useEffect(() => {
     restaurar()
-      .then((webId) => setEstado({ cargando: false, webId, error: null }))
+      .then((webId) => {
+        // Antes de dibujar: si se abre directo en Mensajes, la vista ya necesita la cuenta.
+        if (webId) iniciarMensajes(webId)
+        setEstado({ cargando: false, webId, error: null })
+      })
       .catch((err) =>
         setEstado({
           cargando: false,
@@ -200,7 +222,10 @@ export default function App() {
             {APPS.map((a) => (
               <li key={a.id}>
                 <button className="movil__app" onClick={() => abrirPestana(a.id)}>
-                  <img src={a.icono} alt="" className="movil__app-icono" />
+                  <span className="movil__app-marco">
+                    <img src={a.icono} alt="" className="movil__app-icono" />
+                    {a.id === 'mensajes' && <Cuenta n={sinLeer} />}
+                  </span>
                   <span>{a.nombre}</span>
                 </button>
               </li>
@@ -223,6 +248,7 @@ export default function App() {
                 className="movil__boton movil__boton--secundario"
                 onClick={async () => {
                   await olvidarAvisos()
+                  await olvidarMensajes()
                   await salir()
                   olvidarPod()
                   setPestana('inicio')
@@ -257,10 +283,11 @@ export default function App() {
               key={a.id}
               className={`movil__dock-btn${pestana === a.id ? ' is-activa' : ''}`}
               onClick={() => abrirPestana(a.id)}
-              aria-label={a.nombre}
+              aria-label={a.id === 'mensajes' && sinLeer ? `Mensajes, ${sinLeer} sin leer` : a.nombre}
               aria-current={pestana === a.id ? 'page' : undefined}
             >
               <img src={a.icono} alt="" />
+              {a.id === 'mensajes' && <Cuenta n={sinLeer} />}
             </button>
           ))}
         </nav>

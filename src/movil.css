@@ -69,6 +69,7 @@ body {
   border-radius: 12px;
   background: none;
   color: var(--esp-text-muted);
+  position: relative;
 }
 
 .movil__dock-btn img {
@@ -151,6 +152,33 @@ body {
 .movil__app-icono {
   width: 64px;
   height: 64px;
+}
+
+.movil__app-marco {
+  position: relative;
+  display: grid;
+}
+
+/* Lo que falta por leer, sobre el ícono de la app. */
+.movil__sin-leer {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  box-sizing: border-box;
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--esp-danger);
+  color: var(--esp-danger-text);
+  font-size: var(--esp-fs-sm);
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+}
+
+.movil__dock-btn .movil__sin-leer {
+  top: 0;
+  right: 0;
 }
 
 .movil__centro {

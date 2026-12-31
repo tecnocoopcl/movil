@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.0
+
+- Mensajes: los chats con otros socios, los mismos que en el escritorio. Crear
+  chats y grupos, agregar gente y silenciar, con los no leídos sobre el ícono.
+  Lo que se escribe sin conexión sale al volver. Con la app cerrada todavía no
+  avisa.
+
 ## 0.8.0
 
 - Archivos: todo tu pod en el teléfono. Subir fotos y archivos, crear carpetas,

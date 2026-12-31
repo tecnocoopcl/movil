@@ -11,13 +11,16 @@ espacio (rama `release/3.0.0-beta`) o desde notas (`main`).
 | `calendario/main/` (`servicio.js`, `operations.js`, `json.js`) | `packages/calendario/src/main/` |
 | `calendario/shared/` | `packages/calendario/src/shared/` |
 | `calendario/renderer/` (diálogos, `MiniMes`, `VistaSemana`, `acciones.js`, `calendario.css`) | `packages/calendario/src/renderer/` |
-| `solid-core/` (`errors`, `url`, `json`, `cooperativa`) | `packages/solid-core/src/` |
+| `solid-core/` (`errors`, `url`, `json`, `cooperativa`, `ldn`) | `packages/solid-core/src/` |
 | `espacio-sdk/tema.css` | `packages/sdk/src/tema.css` |
 | `../iconos/` (íconos de las apps) | `apps/shell/src/icons/` |
 
 | `notas/sincronia.js`, `borradores.js`, `wikilinks.js` | notas: `src/notas/` |
 | `notas/vault.js` | notas: `src/pod/vault.js`, con el `fetch` inyectado y sin la copia local de espacio (en el celular no existe) |
 | `musica/` | música: `src/`, sin lo que en el celular reemplaza `src/musica/` (`App`, `Sidebar`, `TopBar`) ni el login |
+| `mensajes/main/` (`servicio`, `operations`, `rdf`), `mensajes/shared/index.js`, `mensajes/renderer/formato.js` | `packages/mensajes/src/` |
+| `almacen/index.js` | `packages/almacen/src/` |
+| `contactos/shared/` | `packages/contactos/src/shared/` |
 | `archivos/vendor/espacio/` | `packages/archivos/src/{shared,main}/` y `solid-core/src/paths.js`; `csv.js`, de hojas. Con los imports de `archivos/scripts/vendor.sh` |
 | `archivos/componentes/`, `archivos/pod/` | archivos: `src/`, sin lo que reemplaza `src/archivos/` (`App`, `ArchivosView`, `Sidebar`, `ruta`) ni el login |
 
@@ -34,6 +37,13 @@ En `archivos/` cambian, además:
 - `componentes/resultado.js`: del error muestra solo la primera línea.
 - `archivos.css`: solo el visor y compartir; `vite.config.js` lo acota a
   `.archivos-movil`.
+
+En `mensajes/` y `almacen/` cambian solo los imports y lo que venía de Node:
+`almacen/nodo.js` (propio) da `randomUUID` e `isDeepStrictEqual`, y el historial
+de cada chat se guarda con su URL en vez de un hash. Se copiaron el 2026-12-31
+con los cambios de espacio que estaban sin commitear (ADR-054, después de la
+3.0.0-beta.23). La vista, el buzón y la sincronización son de `src/mensajes/`.
+Sus pruebas están en espacio.
 
 En `musica/` cambian, además:
 
