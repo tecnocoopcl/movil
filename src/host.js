@@ -2,6 +2,7 @@ import { getPodUrlAll } from '@inrupt/solid-client'
 import { EspacioForbidden, isUnder, normalizeResourceUrl } from './vendor/solid-core/index.js'
 import { crearServicioCalendario } from './vendor/calendario/main/servicio.js'
 import { sesion } from './sesion.js'
+import { enLosPods } from './vendor/solid-core/cooperativa.js'
 
 /**
  * `window.__espacioHost` en el celular: lo mismo que el preload expone en
@@ -10,13 +11,16 @@ import { sesion } from './sesion.js'
  * Cada app recibe un fetch acotado a sus carpetas del pod, como hace el
  * broker de escritorio con `localAppFetch`: el calendario solo toca
  * `Aplicaciones/calendario/`; notas, `Documentos/` y `Aplicaciones/notas/`; y
- * música, `Aplicaciones/musica/`.
+ * música, `Aplicaciones/musica/`. Archivos es la excepción: administra todo el
+ * pod, igual que en espacio, donde es parte del escritorio y no una mini-app.
  * Aquí no hay un proceso aparte que guarde el token, así que este límite
  * protege de errores de la propia app, no de código hostil en la página.
  */
 
 let pod = null
 let podDe = null
+/** Todos los pods del socio, el principal primero. */
+let pods = []
 
 /** Raíz del pod: el `pim:storage` del perfil que contiene al WebID, o el primero. */
 async function raizDelPod() {
@@ -24,9 +28,10 @@ async function raizDelPod() {
   if (!sesion.info.isLoggedIn || !webId) throw new Error('Sin sesión: no se sabe dónde está tu pod.')
   if (podDe === webId && pod) return pod
   const declarados = await getPodUrlAll(webId, { fetch: sesion.fetch })
-  const pods = [...new Set(declarados.map((u) => (u.endsWith('/') ? u : `${u}/`)))]
-  if (pods.length === 0) throw new Error(`El perfil ${webId} no declara pim:storage: no se sabe dónde está tu pod.`)
-  pod = pods.find((p) => isUnder(webId, p)) ?? pods[0]
+  const todos = [...new Set(declarados.map((u) => (u.endsWith('/') ? u : `${u}/`)))]
+  if (todos.length === 0) throw new Error(`El perfil ${webId} no declara pim:storage: no se sabe dónde está tu pod.`)
+  pod = todos.find((p) => isUnder(webId, p)) ?? todos[0]
+  pods = [pod, ...todos.filter((p) => p !== pod)]
   podDe = webId
   return pod
 }
@@ -99,6 +104,23 @@ export async function contextoMusica() {
   return { app, vieja, fetch: fetchAcotado([app, vieja], 'Música') }
 }
 
+/** Archivos: el socio y sus pods, el principal primero. */
+export async function contextoArchivos() {
+  await raizDelPod()
+  return { webId: podDe, pods }
+}
+
+/**
+ * El fetch de Archivos: cualquier recurso del servidor de pods, porque también
+ * abre lo que comparten otros socios. Un enlace de un documento o un aviso del
+ * buzón pueden apuntar a otro lado, y ahí la sesión no se manda.
+ */
+export async function fetchArchivos(input, init) {
+  const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+  if (!enLosPods(url)) throw new EspacioForbidden(`${url} está fuera del servidor de pods.`)
+  return sesion.fetch(url, conEtagsFuertes(init))
+}
+
 /**
  * Para los avisos: dónde está el calendario y un fetch que alcanza sus
  * permisos. Sin permisos propios, los hereda de más arriba, así que hay que
@@ -129,5 +151,6 @@ export function instalarHost() {
 export function olvidarPod() {
   pod = null
   podDe = null
+  pods = []
   carpetaCalendario = null
 }

@@ -51,7 +51,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--esp-space-2);
+  gap: var(--esp-space-1);
   padding: var(--esp-space-2) var(--esp-space-3) max(var(--esp-space-2), env(safe-area-inset-bottom));
   border-top: 1px solid var(--esp-border);
   background: var(--esp-bg-elevated);
@@ -59,7 +59,8 @@ body {
 }
 
 .movil__dock-btn {
-  width: 48px;
+  flex: 0 1 48px;
+  min-width: 0;
   height: 48px;
   display: grid;
   place-items: center;

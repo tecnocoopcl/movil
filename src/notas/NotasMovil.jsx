@@ -43,11 +43,12 @@ function conWikilinks(texto) {
 
 const sinExtension = (nombre) => nombre.replace(/\.md$/i, '')
 
-export default function NotasMovil({ session }) {
+/** `nota`: ruta de una nota que abrir de entrada (la manda Archivos). */
+export default function NotasMovil({ session, nota = null }) {
   const [ctx, setCtx] = useState(null)
   const [error, setError] = useState(null)
   const [carpeta, setCarpeta] = useState('')
-  const [abierta, setAbierta] = useState(null) // { ruta, editar }
+  const [abierta, setAbierta] = useState(() => nota && { ruta: nota, editar: false }) // { ruta, editar }
 
   useEffect(() => {
     let cancelado = false

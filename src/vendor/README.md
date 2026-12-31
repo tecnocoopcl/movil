@@ -18,6 +18,22 @@ espacio (rama `release/3.0.0-beta`) o desde notas (`main`).
 | `notas/sincronia.js`, `borradores.js`, `wikilinks.js` | notas: `src/notas/` |
 | `notas/vault.js` | notas: `src/pod/vault.js`, con el `fetch` inyectado y sin la copia local de espacio (en el celular no existe) |
 | `musica/` | música: `src/`, sin lo que en el celular reemplaza `src/musica/` (`App`, `Sidebar`, `TopBar`) ni el login |
+| `archivos/vendor/espacio/` | `packages/archivos/src/{shared,main}/` y `solid-core/src/paths.js`; `csv.js`, de hojas. Con los imports de `archivos/scripts/vendor.sh` |
+| `archivos/componentes/`, `archivos/pod/` | archivos: `src/`, sin lo que reemplaza `src/archivos/` (`App`, `ArchivosView`, `Sidebar`, `ruta`) ni el login |
+
+En `archivos/` cambian, además:
+
+- `pod/solid.js`: propio, con la sesión de móvil (`fetchArchivos` en `src/host.js`).
+- `pod/archivos.js`: subir no pisa un archivo que apareció después de listar;
+  `bajar` entrega el archivo en vez de descargarlo; y sigue a espacio en que los
+  socios se buscan en `id.tecnocooperativa.cl`.
+- `componentes/Viewer.jsx`: el PDF lo dibuja `src/archivos/Pdf.jsx`, y una nota
+  se abre en la app Notas de aquí.
+- `componentes/ShareDialog.jsx`: los nombres salen de `solid-core`, y el aviso
+  de «ya lo ve» se borra al cambiar otra cosa.
+- `componentes/resultado.js`: del error muestra solo la primera línea.
+- `archivos.css`: solo el visor y compartir; `vite.config.js` lo acota a
+  `.archivos-movil`.
 
 En `musica/` cambian, además:
 

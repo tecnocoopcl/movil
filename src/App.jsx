@@ -13,18 +13,22 @@ import iconoAudioteca from './iconos/audioteca.svg'
 import MusicaMovil from './musica/MusicaMovil.jsx'
 import { navegar as navegarMusica } from './vendor/musica/ruta.jsx'
 import iconoMusica from './iconos/musica.svg'
+import ArchivosMovil from './archivos/ArchivosMovil.jsx'
+import { irA as irAArchivos } from './archivos/ruta.js'
+import iconoArchivos from './iconos/archivos.svg'
 
 /** Las apps del celular, en el orden del inicio. Las siguientes se suman aquí. */
 const APPS = [
   { id: 'calendario', nombre: 'Calendario', icono: iconoCalendario, Vista: CalendarioMovil },
   { id: 'notas', nombre: 'Notas', icono: iconoNotas, Vista: NotasMovil },
+  { id: 'archivos', nombre: 'Archivos', icono: iconoArchivos, Vista: ArchivosMovil },
   { id: 'audioteca', nombre: 'Audioteca', icono: iconoAudioteca, Vista: AudiotecaMovil },
   // Sin Vista: queda montada aparte para que siga sonando (ver el final de App).
   { id: 'musica', nombre: 'Música', icono: iconoMusica },
 ]
 
-/** Las que tienen su propia dirección (`/audioteca/…`, `/musica/…`). */
-const CON_RUTA = ['audioteca', 'musica']
+/** Las que tienen su propia dirección (`/audioteca/…`, `/musica/…`, `/archivos#…`). */
+const CON_RUTA = ['audioteca', 'musica', 'archivos']
 
 function appDeLaRuta() {
   const seccion = window.location.pathname.split('/')[1]
@@ -86,7 +90,16 @@ export default function App() {
     if (estado.webId) ponerAlDiaAvisos().catch((err) => console.warn(`Avisos: ${err.message}`))
   }, [estado.webId])
 
+  // Desde Archivos: la nota se abre en Notas, no en una vista previa.
+  const [nota, setNota] = useState(null)
+  function abrirNota(ruta) {
+    window.history.pushState({}, '', '/')
+    setNota(ruta)
+    setPestana('notas')
+  }
+
   function abrirPestana(id) {
+    setNota(null)
     // Ya en la audioteca, su router es quien vuelve a la portada: cambiar solo
     // la dirección dejaría en pantalla la vista anterior.
     if (id === 'audioteca' && pestana === 'audioteca') {
@@ -97,6 +110,12 @@ export default function App() {
     if (id === 'musica') {
       navegarMusica('/')
       setPestana('musica')
+      return
+    }
+    // Lo mismo Archivos: tocar su ícono vuelve a la raíz del pod.
+    if (id === 'archivos') {
+      irAArchivos({ seccion: 'pod' })
+      setPestana('archivos')
       return
     }
     if (id === 'audioteca' || appDeLaRuta()) {
@@ -192,7 +211,7 @@ export default function App() {
       {!enInicio && pestana !== 'musica' && (
         <main className="movil__contenido">
           {app ? (
-            <app.Vista session={session} aviso={aviso} onAviso={alAbrirAviso} />
+            <app.Vista session={session} aviso={aviso} onAviso={alAbrirAviso} nota={nota} onNota={abrirNota} />
           ) : (
             <div className="movil__centro movil__cuenta">
               <p className="movil__texto">

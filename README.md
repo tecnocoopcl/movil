@@ -12,6 +12,10 @@ Trae:
   notas y escribir. Se abren para leer (con `[[enlaces]]`) y se editan con un
   toque; cada cambio queda como borrador en el teléfono y se sube al pod a los
   pocos segundos, al volver a la lista o al salir de la app.
+- **Archivos**: todo el pod, los favoritos y lo compartido con otros socios.
+  Sube, baja, renombra, borra y muestra Markdown, tablas, imágenes, PDF, audio
+  y video. Los favoritos y lo compartido son los mismos que en el escritorio
+  (`Aplicaciones/archivos/` e `inbox/`).
 - **Audioteca** y **Música**: los audios y la música que publican los socios.
   Las playlists y los artistas favoritos se guardan en
   `Aplicaciones/musica/biblioteca.json`, el mismo archivo que usa la app de
@@ -37,7 +41,8 @@ falta (`src/sesion.js`). Los plazos los pone el servidor de pods: la llave dura 
 día sin uso; después la sesión se recupera pasando por el servidor sin preguntar
 nada, y a los 14 días de haber entrado hay que hacer login otra vez.
 
-Cada app recibe un `fetch` acotado a su carpeta del pod (`src/host.js`). Como
+Cada app recibe un `fetch` acotado a su carpeta del pod (`src/host.js`), salvo
+Archivos, que llega a todo el servidor de pods, y a nada fuera de él. Como
 no hay un proceso aparte que guarde el token, ese límite protege de errores de
 la app, no de código hostil en la página.
 

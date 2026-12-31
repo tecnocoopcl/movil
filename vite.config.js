@@ -36,6 +36,10 @@ export default defineConfig({
             return prefixedSelector
           },
         }),
+        prefixSelector({
+          prefix: '.archivos-movil',
+          includeFiles: [/src\/vendor\/archivos\/archivos\.css$/],
+        }),
       ],
     },
   },

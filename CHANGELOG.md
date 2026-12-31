@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0
+
+- Archivos: todo tu pod en el teléfono. Subir fotos y archivos, crear carpetas,
+  renombrar, borrar y descargar; ver Markdown, tablas, imágenes, PDF, audio y
+  video; favoritos, y compartir con socios o con un enlace público.
+
 ## 0.7.0
 
 - Música: escuchar y buscar la música de los artistas de la cooperativa, con

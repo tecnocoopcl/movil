@@ -1,0 +1,209 @@
+/*
+ * Archivos en el celular. Los estilos del visor y de compartir son los de
+ * `src/vendor/archivos/archivos.css` (que vite.config.js acota a
+ * `.archivos-movil`), con los ajustes del final.
+ */
+
+.archivos-movil {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.amovil__cabecera {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-space-1);
+  padding: var(--esp-space-2) var(--esp-space-3);
+}
+
+.amovil__titulo {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0 var(--esp-space-1);
+  font-size: var(--esp-fs-xl);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.amovil__btn {
+  font: inherit;
+  font-size: var(--esp-fs-lg);
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--esp-space-2);
+  border: none;
+  border-radius: var(--esp-radius-control);
+  background: none;
+  color: var(--esp-text);
+}
+.amovil__btn:active { background: var(--esp-hover-strong); }
+
+.amovil__pestanas {
+  display: flex;
+  gap: var(--esp-space-4);
+  padding: 0 var(--esp-space-4);
+}
+.amovil__pestanas button {
+  font: inherit;
+  font-size: var(--esp-fs-lg);
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--esp-text-muted);
+}
+.amovil__pestanas button[aria-current='page'] { border-color: var(--esp-accent); color: var(--esp-text); }
+
+.amovil__aviso {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-space-2);
+  margin: var(--esp-space-2) var(--esp-space-3);
+  padding: var(--esp-space-1) var(--esp-space-1) var(--esp-space-1) var(--esp-space-3);
+  border-radius: var(--esp-radius);
+  background: var(--esp-bg-sunken);
+  overflow-wrap: anywhere;
+}
+
+.amovil__nada { margin: 0; padding: var(--esp-space-4); color: var(--esp-text-muted); text-align: center; }
+
+/* --- Lista --- */
+
+.amovil__lista {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 96px;
+  border-top: 1px solid var(--esp-border);
+}
+.amovil__lista ul,
+.amovil__traslados { list-style: none; margin: 0; padding: 0; }
+
+.amovil__subtitulo {
+  margin: 0;
+  padding: var(--esp-space-4) var(--esp-space-4) var(--esp-space-2);
+  font-size: var(--esp-fs);
+  font-weight: 600;
+  color: var(--esp-text-muted);
+}
+
+.amovil__fila {
+  display: flex;
+  align-items: center;
+  padding-right: var(--esp-space-2);
+  border-bottom: 1px solid var(--esp-border);
+}
+
+.amovil__abrir {
+  font: inherit;
+  flex: 1;
+  min-width: 0;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: var(--esp-space-3);
+  padding: var(--esp-space-1) var(--esp-space-2) var(--esp-space-1) var(--esp-space-4);
+  border: none;
+  background: none;
+  color: var(--esp-text);
+  text-align: left;
+}
+.amovil__abrir:active { background: var(--esp-hover-strong); }
+
+.amovil__icono { font-size: 22px; }
+.amovil__textos { min-width: 0; display: flex; flex-direction: column; }
+.amovil__nombre { font-size: var(--esp-fs-lg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.amovil__meta { font-size: var(--esp-fs-sm); color: var(--esp-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.amovil__crear {
+  position: absolute;
+  right: var(--esp-space-4);
+  bottom: var(--esp-space-4);
+  width: 56px;
+  height: 56px;
+  border: none;
+  border-radius: 50%;
+  background: var(--esp-accent);
+  color: var(--esp-accent-text);
+  font-size: 28px;
+  line-height: 1;
+  box-shadow: var(--esp-elev-2);
+}
+
+/* --- Subidas y descargas (dejan libre el botón de agregar) --- */
+
+.amovil__traslados {
+  flex-shrink: 0;
+  max-height: 30%;
+  overflow-y: auto;
+  padding: var(--esp-space-1) 88px var(--esp-space-1) var(--esp-space-4);
+  border-top: 1px solid var(--esp-border);
+  background: var(--esp-bg-elevated);
+}
+.amovil__traslados li { min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--esp-space-2); }
+.amovil__traslados .amovil__nombre { flex: 1; min-width: 0; font-size: var(--esp-fs); }
+.amovil__traslados .amovil__btn { font-size: var(--esp-fs); font-weight: 600; color: var(--esp-accent); }
+.amovil__fallo { flex-basis: 100%; font-size: var(--esp-fs-sm); color: var(--esp-danger); overflow-wrap: anywhere; }
+
+/* --- Hoja de acciones --- */
+
+.amovil__hoja {
+  width: 100%;
+  max-width: 560px;
+  margin: auto auto 0;
+  padding: 0;
+  border: none;
+  border-radius: 16px 16px 0 0;
+  background: var(--esp-bg-elevated);
+  color: var(--esp-text);
+}
+.amovil__hoja::backdrop { background: rgb(0 0 0 / 45%); }
+.amovil__hoja-interior { display: flex; flex-direction: column; padding: var(--esp-space-3) 0 max(var(--esp-space-3), env(safe-area-inset-bottom)); }
+.amovil__hoja-titulo { margin: 0; padding: var(--esp-space-1) var(--esp-space-4) var(--esp-space-3); font-size: var(--esp-fs); color: var(--esp-text-muted); overflow-wrap: anywhere; }
+.amovil__accion {
+  font: inherit;
+  font-size: var(--esp-fs-lg);
+  min-height: 52px;
+  padding: 0 var(--esp-space-4);
+  border: none;
+  border-top: 1px solid var(--esp-border);
+  background: none;
+  color: var(--esp-text);
+  text-align: left;
+}
+.amovil__accion:active { background: var(--esp-hover-strong); }
+.amovil__accion.is-peligro { color: var(--esp-danger); }
+.amovil__accion--cancelar { color: var(--esp-text-muted); }
+
+/* --- Visor y compartir --- */
+
+.archivos-movil .archivos-viewer {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  width: auto;
+  border-left: none;
+}
+.archivos-movil .archivos-viewer__expand { display: none; }
+.archivos-movil .archivos-viewer__title { font-size: var(--esp-fs-lg); }
+.archivos-movil .btn,
+.archivos-movil .archivos__icon-btn { min-width: 44px; min-height: 44px; font-size: var(--esp-fs); }
+
+.archivos-movil .archivos-share { box-sizing: border-box; }
+.archivos-movil .archivos-share__add { flex-wrap: wrap; }
+.archivos-movil .archivos-share__person { flex-basis: 100%; }
+/* 16px: con menos, iOS hace zoom al enfocar. */
+.archivos-movil .archivos__inline-input { min-height: 44px; box-sizing: border-box; font-size: 16px; }
+.archivos-movil .archivos-share__add select { flex: 1; }
+.archivos-movil .archivos-share__public input { width: 20px; height: 20px; flex-shrink: 0; }
+
+.amovil__pdf { display: flex; flex-direction: column; gap: var(--esp-space-2); padding: var(--esp-space-2); background: var(--esp-bg-sunken); }
+.amovil__pagina { background: #fff; }
+.amovil__pagina canvas { display: block; width: 100%; height: 100%; }
