@@ -156,8 +156,8 @@ export async function alEntrar({ forzar = false } = {}) {
 }
 
 /** Queda en el teléfono al instante, y sale sin esperar la próxima pasada. */
-export async function enviar(raiz, texto) {
-  await mensajes.enviar(raiz, texto)
+export async function enviar(raiz, texto, respuestaA) {
+  await mensajes.enviar(raiz, texto, respuestaA)
   void sincronizar()
 }
 

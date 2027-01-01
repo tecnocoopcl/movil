@@ -94,6 +94,29 @@ export function mensajesVisibles(mensajes) {
     .sort((a, b) => a.creado.localeCompare(b.creado) || a.id.localeCompare(b.id))
 }
 
+/** ¿`url` es un mensaje de este chat? Va como IRI al pod: nada que pueda salirse de ella. */
+export function esMensajeDe(raiz, url) {
+  return typeof url === 'string' && url.startsWith(raiz) && /^\d{4}\/\d{2}\/\d{2}\/chat\.ttl#[^\s<>"{}|\\^`]+$/.test(url.slice(raiz.length))
+}
+
+/**
+ * Agrega `cita` a las respuestas: el mensaje citado como se ve hoy (editado o
+ * borrado), o `null` si no está entre `todos`.
+ */
+export function conCitas(mensajes, todos) {
+  const porUrl = new Map(todos.map((m) => [m.url, m]))
+  const vigente = (url) => {
+    let m = porUrl.get(url)
+    // Cada edición reemplaza a la anterior; los `vistos` cortan un ciclo.
+    for (const vistos = new Set(); m?.reemplazadoPor && !vistos.has(m); ) {
+      vistos.add(m)
+      m = todos.find((x) => x.id === m.reemplazadoPor) ?? m
+    }
+    return m ? { url: m.url, autor: m.autor, contenido: m.borrado ? MENSAJE_BORRADO : m.contenido } : null
+  }
+  return mensajes.map((m) => (m.respuestaA ? { ...m, cita: vigente(m.respuestaA) } : m))
+}
+
 /** Día local de un mensaje, para separadores en la conversación. */
 export function claveDiaLocal(iso) {
   const d = new Date(iso)

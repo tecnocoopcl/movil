@@ -1,7 +1,7 @@
 import { randomUUID } from '../../almacen/nodo.js'
 import { buildActivity } from '../../solid-core/ldn.js'
 import {
-  chatDirecto, contarNoLeidos, esRaizConocida, limpiarTexto, mensajesVisibles, mezclarChats, parsearDestinatarios,
+  chatDirecto, conCitas, contarNoLeidos, esMensajeDe, esRaizConocida, limpiarTexto, mensajesVisibles, mezclarChats, parsearDestinatarios,
 } from '../shared/index.js'
 import {
   MensajesError, agregarParticipantes, crearChat, enviarMensaje, leerChat, leerDia, raizDeCanal, sellarMensaje, ultimosDias, yaLlego,
@@ -93,6 +93,7 @@ export function crearMensajes({ getCuenta, getAlmacen, getPod, avisar, setForeig
       .filter((t) => t.grupo === raiz && !llegados.has(t.sello?.id))
       .map((t) => ({
         id: t.id, url: '', creado: t.escrito, autor: c.yo, contenido: t.texto,
+        ...(t.respuestaA ? { respuestaA: t.respuestaA } : {}),
         ...(t.error ? { estado: 'error', error: t.error } : { estado: 'pendiente' }),
       }))
   }
@@ -100,8 +101,9 @@ export function crearMensajes({ getCuenta, getAlmacen, getPod, avisar, setForeig
   /** Lo que hay en el equipo, sin tocar la red. */
   async function cargar(c, raiz) {
     const chat = await buscar(c, raiz)
-    const { hayMas } = await c.historial(raiz).leer()
-    return { mensajes: [...(await guardados(c, raiz)), ...(await porEnviar(c, raiz))], hayMas, chat }
+    const { dias, hayMas } = await c.historial(raiz).leer()
+    const mensajes = [...(await guardados(c, raiz)), ...(await porEnviar(c, raiz))]
+    return { mensajes: conCitas(mensajes, Object.values(dias).flat()), hayMas, chat }
   }
 
   /** Trae del pod lo que falta de un chat. Con `mas`, también una semana más atrás. */
@@ -165,7 +167,7 @@ export function crearMensajes({ getCuenta, getAlmacen, getPod, avisar, setForeig
       if (!mensaje || !(await yaLlego(mensaje, { fetch }))) {
         // Al vaciar la cola salen varios en el mismo milisegundo, y el orden es la hora.
         c.ultimoEnvio = Math.max(Date.now(), c.ultimoEnvio + 1)
-        mensaje = sellarMensaje(chat, tarea.texto, c.yo, { ahora: new Date(c.ultimoEnvio) })
+        mensaje = sellarMensaje(chat, tarea.texto, c.yo, { ahora: new Date(c.ultimoEnvio), respuestaA: tarea.respuestaA })
         await anotar({ sello: mensaje })
         await enviarMensaje(chat, mensaje, { fetch })
       }
@@ -244,13 +246,17 @@ export function crearMensajes({ getCuenta, getAlmacen, getPod, avisar, setForeig
       return cargar(c, raiz)
     },
 
-    /** Queda en el equipo al instante; sale cuando haya conexión. */
-    async enviar(raiz, texto) {
+    /** Queda en el equipo al instante; sale cuando haya conexión. `respuestaA`: la URL del mensaje al que responde. */
+    async enviar(raiz, texto, respuestaA) {
       const c = actual()
       await buscar(c, raiz)
       const contenido = limpiarTexto(texto)
       if (!contenido) throw new MensajesError('El mensaje está vacío.')
-      await c.cola.agregar({ id: randomUUID(), grupo: raiz, texto: contenido, escrito: new Date().toISOString() })
+      if (respuestaA && !esMensajeDe(raiz, respuestaA)) throw new MensajesError('Ese mensaje no es de este chat.')
+      await c.cola.agregar({
+        id: randomUUID(), grupo: raiz, texto: contenido, escrito: new Date().toISOString(),
+        ...(respuestaA ? { respuestaA } : {}),
+      })
       emitir('mensajes:actualizado', raiz)
       alEscribir()
     },

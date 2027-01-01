@@ -45,6 +45,11 @@ con los cambios de espacio que estaban sin commitear (ADR-054, después de la
 3.0.0-beta.23). La vista, el buzón y la sincronización son de `src/mensajes/`.
 Sus pruebas están en espacio.
 
+Responder mensajes se hizo aquí primero y **falta llevarlo a espacio**; volver a
+copiar sin eso lo borra. Es `respuestaA` (`sioc:reply_of`) en `rdf.js`,
+`operations.js` y `servicio.js`, y `esMensajeDe` y `conCitas` en
+`shared/index.js`.
+
 En `musica/` cambian, además:
 
 - `pod/solid.js`: propio, con la sesión de móvil (`contextoMusica` en `src/host.js`).

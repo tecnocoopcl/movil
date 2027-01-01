@@ -74,24 +74,24 @@ export async function agregarParticipantes(chat, nuevos, { fetch }) {
  * uno escrito sin internet entra al chat por el día en que llega, que es donde
  * los demás miran, y no queda atrás de lo que ya leyeron.
  */
-export function sellarMensaje(chat, texto, yo, { ahora = new Date(), azar = Math.random } = {}) {
+export function sellarMensaje(chat, texto, yo, { ahora = new Date(), azar = Math.random, respuestaA } = {}) {
   const contenido = limpiarTexto(texto)
   if (!contenido) throw new MensajesError('El mensaje está vacío.')
   const dia = `${chat.raiz}${rutaDia(ahora)}`
   const id = idMensaje(ahora, azar)
-  return { id, url: `${dia}#${id}`, creado: ahora.toISOString(), autor: yo, contenido }
+  return { id, url: `${dia}#${id}`, creado: ahora.toISOString(), autor: yo, contenido, ...(respuestaA ? { respuestaA } : {}) }
 }
 
 const diaDe = (mensaje) => mensaje.url.split('#')[0]
 
 /** Escribe un mensaje sellado en el archivo de su día con un PATCH de solo inserciones. */
 export async function enviarMensaje(chat, mensaje, { fetch }) {
-  const { id, creado, autor, contenido } = mensaje
+  const { id, creado, autor, contenido, respuestaA } = mensaje
   const dia = diaDe(mensaje)
   const res = await fetch(dia, {
     method: 'PATCH',
     headers: { 'Content-Type': N3_PATCH },
-    body: parcheMensaje({ canal: `${chat.raiz}index.ttl#this`, dia, id, autor, contenido, creado }),
+    body: parcheMensaje({ canal: `${chat.raiz}index.ttl#this`, dia, id, autor, contenido, creado, respuestaA }),
   })
   if (!res.ok) throw new MensajesError(`No se pudo enviar el mensaje (${res.status}).`, res.status)
 }

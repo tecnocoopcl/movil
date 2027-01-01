@@ -1,5 +1,11 @@
 # Changelog
 
+## Sin publicar
+
+- Mensajes: deslizar un mensaje a la derecha lo responde, con la cita encima del
+  texto. Tocar la cita lleva al mensaje original. En el escritorio las
+  respuestas todavía se ven sin la cita.
+
 ## 0.11.0
 
 - Cuenta tiene una sección Notificaciones, con un switch por app: Calendario y

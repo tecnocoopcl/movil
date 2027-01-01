@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { completar, sugerencias } from '../vendor/contactos/shared/index.js'
 import { corta, etiquetaDia, hora } from '../vendor/mensajes/renderer/formato.js'
-import { MAX_MENSAJE, agruparPorDia, nombreCorto, tituloDelChat } from '../vendor/mensajes/shared/index.js'
+import { MAX_MENSAJE, agruparPorDia, esMensajeDe, nombreCorto, tituloDelChat } from '../vendor/mensajes/shared/index.js'
 import { irA, leerRuta, volver } from './ruta.js'
 import { alEntrar, enviar, escuchar, leerContactos, mensajes as servicio, obtenerEstado } from './servicio.js'
+import { useDeslizar } from './useDeslizar.js'
 import './mensajes.css'
 
 /**
@@ -22,6 +23,8 @@ const nombres = (webIds) => webIds.map(nombreCorto).join(', ')
 
 /** Lo escrito y no enviado, por chat, mientras la app esté abierta. */
 const borradores = new Map()
+/** Y a qué mensaje responde. */
+const respuestas = new Map()
 
 export default function MensajesMovil({ session }) {
   const yo = session.webId
@@ -274,6 +277,7 @@ function Chat({ yo, chat, aviso, onAviso }) {
   const { raiz } = chat
   const [cargado, setCargado] = useState(null) // { mensajes, hayMas }
   const [texto, setTexto] = useState(() => borradores.get(raiz) ?? '')
+  const [respuesta, setRespuesta] = useState(() => respuestas.get(raiz) ?? null) // { url, autor, contenido }
   const [error, setError] = useState(null)
   const [desfase, setDesfase] = useState(null) // por qué puede no estar al día
   const [detalles, setDetalles] = useState(false)
@@ -369,16 +373,37 @@ function Chat({ yo, chat, aviso, onAviso }) {
     if (t) borradores.set(raiz, t)
     else borradores.delete(raiz)
   }
+  const campo = useRef(null)
+  const citar = (m) => {
+    setRespuesta(m)
+    if (m) respuestas.set(raiz, m)
+    else respuestas.delete(raiz)
+  }
+  const responder = ({ url, autor, contenido }) => {
+    citar({ url, autor, contenido })
+    // Dentro del gesto: después, iOS no abre el teclado.
+    campo.current.focus()
+  }
+  const irAlCitado = (url) => {
+    const el = [...registro.current.querySelectorAll('[data-url]')].find((x) => x.dataset.url === url)
+    if (!el) return
+    const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches
+    el.scrollIntoView({ block: 'center', behavior: quieto ? 'auto' : 'smooth' })
+    el.animate([{ backgroundColor: 'var(--esp-selected)' }, { backgroundColor: 'transparent' }], { duration: 1600, easing: 'ease-in' })
+  }
   const mandar = async () => {
     const t = texto.trim()
+    const r = respuesta
     if (!t) return
     setError(null)
     onAviso()
     escribir('')
+    citar(null)
     try {
-      await enviar(raiz, t)
+      await enviar(raiz, t, r?.url)
     } catch (err) {
       escribir(t)
+      citar(r)
       setError(err.message)
     }
   }
@@ -428,9 +453,14 @@ function Chat({ yo, chat, aviso, onAviso }) {
             {g.mensajes.map((m) => {
               const mio = m.autor === yo
               return (
-                <div key={m.id} className={`msj__mensaje${mio ? ' es-mio' : ''}`}>
+                <Mensaje key={m.id} mensaje={m} mio={mio} onResponder={!m.borrado && esMensajeDe(raiz, m.url) ? responder : null}>
                   <div className="msj__burbuja">
                     {!mio && chat.participantes.length > 2 && <strong>{nombreCorto(m.autor)}</strong>}
+                    {m.respuestaA && (
+                      <button type="button" className="msj__cita" disabled={!m.cita} onClick={() => irAlCitado(m.cita.url)}>
+                        {m.cita ? <Cita yo={yo} mensaje={m.cita} /> : <span>Respuesta a un mensaje anterior</span>}
+                      </button>
+                    )}
                     <p>{m.contenido}</p>
                     <span className="msj__pie">
                       {hora(m.creado)}
@@ -444,7 +474,7 @@ function Chat({ yo, chat, aviso, onAviso }) {
                       <button onClick={() => void conError(servicio.descartar(raiz, m.id))}>Descartar</button>
                     </div>
                   )}
-                </div>
+                </Mensaje>
               )
             })}
           </div>
@@ -456,6 +486,16 @@ function Chat({ yo, chat, aviso, onAviso }) {
           {error ?? aviso ?? desfase}
         </p>
       )}
+      {respuesta && (
+        <div className="msj__respondiendo">
+          <div className="msj__cita">
+            <Cita yo={yo} mensaje={respuesta} />
+          </div>
+          <button type="button" className="msj__btn" onMouseDown={(e) => e.preventDefault()} onClick={() => citar(null)} aria-label="Cancelar respuesta">
+            ×
+          </button>
+        </div>
+      )}
       <form
         className="msj__redactar"
         onSubmit={(e) => {
@@ -464,6 +504,7 @@ function Chat({ yo, chat, aviso, onAviso }) {
         }}
       >
         <textarea
+          ref={campo}
           value={texto}
           onChange={(e) => escribir(e.target.value)}
           maxLength={MAX_MENSAJE}
@@ -478,6 +519,37 @@ function Chat({ yo, chat, aviso, onAviso }) {
           </svg>
         </button>
       </form>
+    </div>
+  )
+}
+
+function Cita({ yo, mensaje }) {
+  return (
+    <>
+      <strong>{mensaje.autor === yo ? 'Tú' : nombreCorto(mensaje.autor)}</strong>
+      <span>{mensaje.contenido}</span>
+    </>
+  )
+}
+
+/** Un mensaje; deslizarlo a la derecha lo responde. Sin `onResponder` (aún no llega al pod, o borrado) queda fijo. */
+function Mensaje({ mensaje, mio, onResponder, children }) {
+  const fila = useRef(null)
+  const gesto = useDeslizar(fila, onResponder && (() => onResponder(mensaje)))
+  return (
+    <div ref={fila} className={`msj__mensaje${mio ? ' es-mio' : ''}`} data-url={mensaje.url || undefined} {...gesto}>
+      {onResponder && (
+        <>
+          <svg className="msj__flecha" viewBox="0 0 24 24" width="20" height="20" aria-hidden fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M9 7l-5 5 5 5M4 12h10a6 6 0 0 1 6 6" />
+          </svg>
+          {/* Lo mismo que el gesto, para teclado y lector de pantalla. */}
+          <button type="button" className="msj__responder" onClick={() => onResponder(mensaje)}>
+            Responder
+          </button>
+        </>
+      )}
+      {children}
     </div>
   )
 }

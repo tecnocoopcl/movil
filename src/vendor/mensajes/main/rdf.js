@@ -88,7 +88,7 @@ export function indexDesdeTurtle(texto, url) {
  * IRIs absolutos: así lo único que exige el servidor es `Append`, y crea el
  * archivo si no existe.
  */
-export function parcheMensaje({ canal, dia, id, autor, contenido, creado }) {
+export function parcheMensaje({ canal, dia, id, autor, contenido, creado, respuestaA }) {
   const m = `<${dia}#${id}>`
   return `@prefix solid: <http://www.w3.org/ns/solid/terms#>.
 @prefix mee: <${MEE}>.
@@ -102,7 +102,7 @@ _:parche a solid:InsertDeletePatch;
     <${canal}> mee:message ${m}.
     ${m} dct:created ${fecha(creado)};
       sioc:content ${literal(contenido)};
-      foaf:maker <${autor}>.
+      foaf:maker <${autor}>${respuestaA ? `;\n      sioc:reply_of <${respuestaA}>` : ''}.
   }.
 `
 }
@@ -124,12 +124,14 @@ export function diaDesdeTurtle(texto, url) {
     const autor = uno(`${FOAF}maker`)
     if (contenido === undefined || !creado || !autor) continue
     const reemplazadoPor = uno(`${DCT}isReplacedBy`)
+    const respuestaA = uno(`${SIOC}reply_of`)
     mensajes.push({
       id: nodo.value.split('#')[1] ?? nodo.value,
       url: nodo.value,
       creado: new Date(creado).toISOString(),
       autor,
       contenido,
+      ...(respuestaA ? { respuestaA } : {}),
       ...(reemplazadoPor ? { reemplazadoPor: reemplazadoPor.split('#')[1] ?? reemplazadoPor } : {}),
       ...(uno(`${SCHEMA}dateDeleted`) ? { borrado: true } : {}),
     })
