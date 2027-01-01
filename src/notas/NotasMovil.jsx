@@ -434,6 +434,7 @@ function Nota({ vault, ruta, editarAlAbrir, onAbrir, onCerrar }) {
           autoFocus={editarAlAbrir}
           nombre={nombreDe(ruta)}
           ruta={ruta}
+          clavePosicion={`${vault.base}:${ruta}`}
           resolver={(destino, origen) => resolverEnlace(destino, origen, rutasRef.current ?? [])}
           onSeguirEnlace={seguirEnlace}
         />

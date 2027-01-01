@@ -3,7 +3,7 @@ import { EditorView, minimalSetup } from 'codemirror'
 import { markdown } from '@codemirror/lang-markdown'
 import { vistaEnVivo } from './vivo.js'
 
-export default function EditorMovil({ texto, onChange, autoFocus, nombre, ruta, resolver, onSeguirEnlace }) {
+export default function EditorMovil({ texto, onChange, autoFocus, nombre, ruta, clavePosicion, resolver, onSeguirEnlace }) {
     const contenedor = useRef(null)
     const vistaRef = useRef(null)
     const onChangeRef = useRef(onChange)
@@ -14,8 +14,16 @@ export default function EditorMovil({ texto, onChange, autoFocus, nombre, ruta, 
     onChangeRef.current = onChange
 
     useEffect(() => {
+        const clave = `notas:cursor:${clavePosicion}`
+        let posicion = 0
+        try {
+            posicion = Math.min(texto.length, Math.max(0, Number(localStorage.getItem(clave)) || 0))
+        } catch {
+            // El editor sigue funcionando si el almacenamiento local no está disponible.
+        }
         const vista = new EditorView({
             doc: texto,
+            selection: { anchor: posicion },
             autofocus: autoFocus,
             extensions: [
                 minimalSetup,
@@ -30,6 +38,13 @@ export default function EditorMovil({ texto, onChange, autoFocus, nombre, ruta, 
                     'aria-label': `Texto de ${nombre}`,
                 }),
                 EditorView.updateListener.of((actualizacion) => {
+                    if ((actualizacion.selectionSet || actualizacion.docChanged) && !sincronizando.current) {
+                        try {
+                            localStorage.setItem(clave, String(actualizacion.state.selection.main.head))
+                        } catch {
+                            // Sin almacenamiento local, la posición dura solo mientras la nota está abierta.
+                        }
+                    }
                     if (actualizacion.docChanged && !sincronizando.current) {
                         onChangeRef.current(actualizacion.state.doc.toString())
                     }
@@ -39,7 +54,11 @@ export default function EditorMovil({ texto, onChange, autoFocus, nombre, ruta, 
         })
 
         vistaRef.current = vista
+        const cuadro = requestAnimationFrame(() => {
+            vista.dispatch({ effects: EditorView.scrollIntoView(posicion, { y: 'center' }) })
+        })
         return () => {
+            cancelAnimationFrame(cuadro)
             vista.destroy()
             vistaRef.current = null
         }
