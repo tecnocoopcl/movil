@@ -11,9 +11,14 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@codemirror/lang-markdown": "^6.5.3",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.5",
     "@inrupt/oidc-client-ext": "^5.0.3",
     "@inrupt/solid-client": "^2.1.2",
     "@inrupt/solid-client-authn-core": "^5.0.3",
+    "codemirror": "^6.0.2",
     "dompurify": "^3.5.1",
     "marked": "^18.4.2",
     "react": "^19.3.0",
