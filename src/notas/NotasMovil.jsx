@@ -7,12 +7,11 @@ import { carpetaDe, nombreDe, resolverEnlace, rutaParaNueva } from '../vendor/no
 import EditorMovil from './EditorMovil.jsx'
 import './notas.css'
 
-
 /**
  * Notas en el celular: las mismas notas que la app de notas y espacio
  * (`Documentos/`, Markdown), con una interfaz para el teléfono: una carpeta
- * a la vez y una nota a pantalla completa, que se abre para leer y pasa a
- * editar con un toque.
+ * a la vez y una nota a pantalla completa, que se ve renderizada y se edita
+ * ahí mismo. Al entrar se abre la última que se usó.
  *
  * Guardado como en notas: cada cambio queda al instante como borrador en
  * este equipo y se sube al pod unos segundos después de dejar de escribir,
@@ -23,7 +22,6 @@ import './notas.css'
 const ESPERA_GUARDADO_MS = 3000
 const REINTENTO_MS = 30000
 
-
 const sinExtension = (nombre) => nombre.replace(/\.md$/i, '')
 
 /** `nota`: ruta de una nota que abrir de entrada (la manda Archivos). */
@@ -31,8 +29,7 @@ export default function NotasMovil({ session, nota = null }) {
   const [ctx, setCtx] = useState(null)
   const [error, setError] = useState(null)
   const [carpeta, setCarpeta] = useState('')
-  const [abierta, setAbierta] = useState(() => nota && { ruta: nota, editar: false }) // { ruta, editar }
-  const configRef = useRef({})
+  const [abierta, setAbierta] = useState(() => nota && { ruta: nota, editar: false }) // { ruta, editar, restaurada }
   const guardadoConfigRef = useRef(Promise.resolve())
 
   useEffect(() => {
@@ -42,30 +39,40 @@ export default function NotasMovil({ session, nota = null }) {
       .then(async (c) => {
         const config = await leerConfig(c.app, c.fetch)
         if (cancelado) return
-        configRef.current = config
-
         setCtx({ ...c, vault: crearVault(c.documentos, c.fetch) })
-        if (config.ultima) {
+        // La que se pidió abrir manda sobre la última.
+        if (!nota && config.ultima) {
           setCarpeta(carpetaDe(config.ultima))
-          setAbierta({ ruta: config.ultima, editar: false })
+          setAbierta({ ruta: config.ultima, editar: false, restaurada: true })
         }
-      }).catch((err) => !cancelado && setError(err?.message ?? String(err)))
+      })
+      .catch((err) => !cancelado && setError(err?.message ?? String(err)))
     return () => {
       cancelado = true
     }
+    // `nota` solo cuenta al entrar.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session?.webId])
 
   if (error) return <div className="notas-movil__vacio">{error}</div>
   if (!ctx) return <div className="notas-movil__vacio">Abriendo tus notas…</div>
 
+  // El archivo es el mismo del escritorio: se relee para no pisar lo demás que guarda.
+  function recordarUltima(ultima) {
+    guardadoConfigRef.current = guardadoConfigRef.current.then(async () =>
+      guardarConfig(ctx.app, { ...(await leerConfig(ctx.app, ctx.fetch)), ultima }, ctx.fetch),
+    )
+  }
+
   function abrirNota(ruta, editar = false) {
     setCarpeta(carpetaDe(ruta))
     setAbierta({ ruta, editar })
-    const siguiente = { ...configRef.current, ultima: ruta }
-    configRef.current = siguiente
-    guardadoConfigRef.current = guardadoConfigRef.current.then(() =>
-      guardarConfig(ctx.app, siguiente, ctx.fetch),
-    )
+    recordarUltima(ruta)
+  }
+
+  function cerrarNota() {
+    setCarpeta(carpetaDe(abierta.ruta))
+    setAbierta(null)
   }
 
   return abierta ? (
@@ -75,10 +82,13 @@ export default function NotasMovil({ session, nota = null }) {
       ruta={abierta.ruta}
       editarAlAbrir={abierta.editar}
       onAbrir={abrirNota}
-      onCerrar={() => {
-        setCarpeta(carpetaDe(abierta.ruta))
-        setAbierta(null)
+      onCerrar={cerrarNota}
+      onBorrada={() => {
+        recordarUltima(null)
+        cerrarNota()
       }}
+      // La última pudo borrarse o moverse en otro equipo: se muestra la lista, no un error.
+      onNoExiste={abierta.restaurada ? cerrarNota : null}
     />
   ) : (
     <Lista
@@ -195,8 +205,9 @@ function Lista({ vault, carpeta, onCarpeta, onAbrir }) {
 
 /* ─────────────── Una nota ─────────────── */
 
-function Nota({ vault, ruta, editarAlAbrir, onAbrir, onCerrar }) {
+function Nota({ vault, ruta, editarAlAbrir, onAbrir, onCerrar, onBorrada, onNoExiste }) {
   const [texto, setTexto] = useState(null)
+  const [version, setVersion] = useState(0) // sube al reemplazar el texto desde fuera del editor
   const [estado, setEstado] = useState('guardado') // guardado | pendiente | guardando | error
   const [conflicto, setConflicto] = useState(null) // { enPod, etag }
   const [error, setError] = useState(null)
@@ -261,6 +272,9 @@ function Nota({ vault, ruta, editarAlAbrir, onAbrir, onCerrar }) {
   const guardarRef = useRef(guardar)
   guardarRef.current = guardar
 
+  const onNoExisteRef = useRef(onNoExiste)
+  onNoExisteRef.current = onNoExiste
+
   // Al abrir: el pod, y si hay un borrador de este equipo, decidir con él.
   useEffect(() => {
     let cancelado = false
@@ -269,6 +283,7 @@ function Nota({ vault, ruta, editarAlAbrir, onAbrir, onCerrar }) {
       .then((enPod) => {
         if (cancelado) return
         if (!enPod) {
+          if (onNoExisteRef.current) return onNoExisteRef.current()
           setError('Esta nota ya no existe.')
           return
         }
@@ -324,7 +339,7 @@ function Nota({ vault, ruta, editarAlAbrir, onAbrir, onCerrar }) {
     try {
       await vault.borrar(ruta)
       borrarBorradoresBajo(vault.base, ruta)
-      onCerrar()
+      onBorrada()
     } catch (err) {
       setError(err?.message ?? String(err))
     }
@@ -339,12 +354,12 @@ function Nota({ vault, ruta, editarAlAbrir, onAbrir, onCerrar }) {
     }
   }
 
-
   const usarDelPod = () => {
     etagRef.current = conflicto.etag
     baseRef.current = conflicto.enPod
     textoRef.current = conflicto.enPod
     setTexto(conflicto.enPod)
+    setVersion((v) => v + 1)
     borrarBorrador(vault.base, ruta)
     setConflicto(null)
     setEstado('guardado')
@@ -376,6 +391,15 @@ function Nota({ vault, ruta, editarAlAbrir, onAbrir, onCerrar }) {
     }
   }
 
+  // Un <details> no se cierra solo al tocar fuera.
+  const menu = useRef(null)
+  useEffect(() => {
+    const alTocar = (e) => {
+      if (menu.current?.open && !menu.current.contains(e.target)) menu.current.open = false
+    }
+    document.addEventListener('pointerdown', alTocar)
+    return () => document.removeEventListener('pointerdown', alTocar)
+  }, [])
 
   const etiquetaEstado = { pendiente: 'Sin guardar', guardando: 'Guardando…', error: 'Sin conexión, reintentando' }[estado]
 
@@ -387,11 +411,12 @@ function Nota({ vault, ruta, editarAlAbrir, onAbrir, onCerrar }) {
         </button>
         <h1 className="notas-movil__titulo notas-movil__titulo--nota">{nombreDe(ruta)}</h1>
         {etiquetaEstado && <span className="notas-movil__estado">{etiquetaEstado}</span>}
-        <details className="notas-movil__menu">
-          <summary className="notas-movil__btn" aria-label="Más opciones" onClick={() => setCopiado(false)} >⋯
+        <details className="notas-movil__menu" ref={menu}>
+          <summary className="notas-movil__btn" aria-label="Más opciones" onClick={() => setCopiado(false)}>
+            ⋯
           </summary>
           <div className="notas-movil__menu-panel">
-            <button type="button" onClick={() => void copiarNota()}>
+            <button type="button" disabled={texto == null} onClick={() => void copiarNota()}>
               <span aria-live="polite">
                 {copiado ? '✓ Texto copiado' : 'Copiar texto completo'}
               </span>
@@ -430,13 +455,15 @@ function Nota({ vault, ruta, editarAlAbrir, onAbrir, onCerrar }) {
         !error && <p className="notas-movil__nada">Abriendo…</p>
       ) : (
         <EditorMovil
+          key={version}
           texto={texto}
           onChange={cambiar}
           autoFocus={editarAlAbrir}
           nombre={nombreDe(ruta)}
           ruta={ruta}
           clavePosicion={`${vault.base}:${ruta}`}
-          resolver={(destino, origen) => resolverEnlace(destino, origen, rutasRef.current ?? [])}
+          // Sin la lista todavía no se sabe si falta: se muestra como un enlace normal.
+          resolver={(destino, origen) => (rutasRef.current ? resolverEnlace(destino, origen, rutasRef.current) : destino)}
           onSeguirEnlace={seguirEnlace}
         />
       )}

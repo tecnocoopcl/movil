@@ -69,12 +69,6 @@
   opacity: 0.4;
 }
 
-.notas-movil__btn--modo {
-  font-size: var(--esp-fs);
-  font-weight: 600;
-  color: var(--esp-accent);
-}
-
 .notas-movil__aviso {
   display: flex;
   align-items: center;
@@ -180,95 +174,6 @@
 
 /* --- Nota --- */
 
-.notas-movil__editor {
-  flex: 1;
-  min-height: 0;
-  width: 100%;
-  box-sizing: border-box;
-  padding: var(--esp-space-4);
-  border: none;
-  outline: none;
-  resize: none;
-  background: var(--esp-bg);
-  color: var(--esp-text);
-  font-family: var(--esp-mono);
-  font-size: var(--esp-fs-lg);
-  line-height: 1.5;
-}
-
-.notas-movil__lectura {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 0 var(--esp-space-4) var(--esp-space-4);
-  font-size: var(--esp-fs-lectura);
-  line-height: 1.6;
-  overflow-wrap: anywhere;
-}
-
-.notas-movil__lectura h1 {
-  font-size: var(--esp-fs-xl);
-  margin: var(--esp-space-4) 0 var(--esp-space-2);
-}
-
-.notas-movil__lectura h2,
-.notas-movil__lectura h3 {
-  font-size: var(--esp-fs-lg);
-  margin: var(--esp-space-4) 0 var(--esp-space-2);
-}
-
-.notas-movil__lectura a {
-  color: var(--esp-accent);
-}
-
-.notas-movil__lectura code {
-  font-family: var(--esp-mono);
-  font-size: var(--esp-fs);
-  background: var(--esp-bg-sunken);
-  padding: 0 4px;
-  border-radius: 4px;
-}
-
-.notas-movil__lectura pre {
-  background: var(--esp-bg-sunken);
-  padding: var(--esp-space-3);
-  border-radius: var(--esp-radius);
-  overflow-x: auto;
-}
-
-.notas-movil__lectura pre code {
-  padding: 0;
-  background: none;
-}
-
-.notas-movil__lectura blockquote {
-  margin: 0;
-  padding-left: var(--esp-space-3);
-  border-left: 3px solid var(--esp-border);
-  color: var(--esp-text-muted);
-}
-
-.notas-movil__lectura img {
-  max-width: 100%;
-}
-
-.notas-movil__lectura ul,
-.notas-movil__lectura ol {
-  padding-left: 24px;
-}
-
-.notas-movil__lectura input[type='checkbox'] {
-  width: 16px;
-  height: 16px;
-  margin: 0 var(--esp-space-2) 0 0;
-  vertical-align: -2px;
-}
-
-.notas-movil__lectura li:has(> input[type='checkbox']) {
-  list-style: none;
-  margin-left: -20px;
-}
-
 .notas-movil__cabecera {
   position: relative;
 }
@@ -350,41 +255,12 @@
   outline: none;
 }
 
-.notas-movil__editor-cm .cm-vivo-h1,
-.notas-movil__editor-cm .cm-vivo-h2,
-.notas-movil__editor-cm .cm-vivo-h3 {
-  font-weight: 700;
-  line-height: 1.3;
-}
-
-.notas-movil__editor-cm .cm-vivo-h1 {
-  font-size: 1.9em;
-}
-
-.notas-movil__editor-cm .cm-vivo-h2 {
-  font-size: 1.45em;
-}
-
-.notas-movil__editor-cm .cm-vivo-h3 {
-  font-size: 1.2em;
-}
-
-.notas-movil__editor-cm .cm-vivo-enlace {
-  color: var(--esp-accent);
-}
-
 .notas-movil__editor-cm .cm-activeLine {
   background: transparent;
 }
 
 .notas-movil__editor-cm .cm-cursor {
   border-left: 2px solid var(--esp-accent) !important;
-}
-
-.notas-movil__editor-cm .wikilink,
-.notas-movil__editor-cm .cm-vivo-enlace {
-  color: var(--esp-accent);
-  cursor: pointer;
 }
 
 .notas-movil__editor-cm .cm-editor.cm-focused>.cm-scroller>.cm-selectionLayer .cm-selectionBackground {
@@ -395,3 +271,76 @@
   background: color-mix(in srgb, var(--esp-accent) 25%, transparent);
   color: var(--esp-text);
 }
+
+/* La nota renderizada sobre el editor (vivo.js): los estilos de notas, ajustados al teléfono. */
+.cm-vivo .cm-line { line-height: 1.7; }
+.cm-vivo .cm-vivo-h1, .cm-vivo .cm-vivo-h2, .cm-vivo .cm-vivo-h3,
+.cm-vivo .cm-vivo-h4, .cm-vivo .cm-vivo-h5, .cm-vivo .cm-vivo-h6 { font-weight: 700; line-height: 1.3; }
+.cm-vivo [class*="cm-vivo-h"] span { text-decoration: none; }
+.cm-vivo .cm-vivo-h1 { font-size: 1.9em; padding-top: 0.3em; }
+.cm-vivo .cm-vivo-h2 { font-size: 1.45em; padding-top: 0.5em; }
+.cm-vivo .cm-vivo-h3 { font-size: 1.2em; padding-top: 0.4em; }
+/* En Escribir, un título justo después de otro no lleva aire arriba. */
+.cm-vivo [class*="cm-vivo-h"] + :is(.cm-vivo-h2, .cm-vivo-h3) { padding-top: 0; }
+/* Aire después de cada bloque, el mismo de Escribir. Es borde y no margen
+   porque CodeMirror no cuenta los márgenes de una línea al medirla; el fondo
+   se recorta para que ni la cita ni el código se estiren por el aire. */
+.cm-vivo [class*="cm-vivo-fin-"] { border-bottom: 0 solid transparent; background-clip: padding-box; }
+.cm-vivo .cm-vivo-fin-h1 { border-bottom-width: 12px; }
+.cm-vivo .cm-vivo-fin-h2 { border-bottom-width: 10px; }
+.cm-vivo .cm-vivo-fin-h3 { border-bottom-width: 8px; }
+.cm-vivo .cm-vivo-fin-bloque { border-bottom-width: 14px; }
+.cm-vivo .cm-vivo-fin-item { border-bottom-width: 4px; }
+.cm-vivo .cm-vivo-cita {
+  padding-left: 17px;
+  background-image: linear-gradient(var(--esp-border), var(--esp-border));
+  background-size: 3px 100%;
+  background-repeat: no-repeat;
+  color: var(--esp-text-muted);
+}
+.cm-vivo .cm-vivo-bloque { font-family: var(--esp-mono); font-size: 0.92em; background-color: var(--esp-bg-sunken); }
+.cm-vivo .cm-vivo-codigo { font-family: var(--esp-mono); font-size: 0.92em; padding: 1px 4px; border-radius: 4px; background: var(--esp-bg-sunken); }
+.cm-vivo .cm-vivo-enlace { color: var(--esp-accent); cursor: pointer; }
+.cm-vivo .cm-vivo-enlace span { text-decoration: none; }
+.cm-vivo .cm-vivo-hecha { color: var(--esp-text-muted); text-decoration: line-through; }
+.cm-vivo-vineta { display: inline-block; width: 1.1em; color: var(--esp-text-muted); }
+.cm-vivo-casilla { width: 20px; height: 20px; margin: 0 0.45em 0 0; vertical-align: -4px; accent-color: var(--esp-accent); cursor: pointer; }
+.cm-vivo-hr { display: inline-block; width: 100%; vertical-align: middle; border-top: 1px solid var(--esp-border); }
+.cm-vivo-imagen { max-width: 100%; height: auto; vertical-align: top; }
+/* Una tabla ancha se desliza de lado dentro de la nota; sin este tope la
+   ensancharía entera. El scroller es el contenedor que da el ancho (cqw). */
+.cm-vivo .cm-scroller { container-type: inline-size; }
+.cm-vivo-tabla {
+  width: calc(100cqw - 2 * var(--esp-space-4));
+  padding-top: 6px;
+  cursor: text;
+  font-family: var(--esp-font);
+  line-height: 1.5;
+}
+.cm-vivo-tabla-desliza { overflow-x: auto; }
+.cm-vivo-tabla table { border-collapse: collapse; }
+.cm-vivo-tabla th, .cm-vivo-tabla td { padding: 6px 10px; border: 1px solid var(--esp-border); vertical-align: top; }
+.cm-vivo-tabla th, .tabla-completa th { white-space: nowrap; }
+.cm-vivo-tabla table, .tabla-completa table { overflow-wrap: normal; word-break: normal; }
+/* Debajo y no encima: taparía el encabezado. */
+.cm-vivo-tabla-ampliar { margin-left: auto; }
+:is(.cm-vivo-tabla-ampliar, .tabla-completa-cerrar) { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--esp-radius-sm); background: none; color: var(--esp-text-muted); }
+:is(.cm-vivo-tabla-ampliar, .tabla-completa-cerrar) svg { width: 18px; height: 18px; }
+.tabla-completa {
+  position: fixed;
+  inset: 0;
+  z-index: var(--esp-z-dialogo);
+  display: flex;
+  flex-direction: column;
+  padding: calc(8px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+  background: var(--esp-bg);
+}
+.tabla-completa-cerrar { align-self: flex-end; margin-bottom: 8px; }
+.tabla-completa-marco { flex: 1; min-height: 0; overflow: auto; font-size: 16px; line-height: 1.5; }
+.tabla-completa-marco:focus-visible { outline: none; }
+.tabla-completa table { border-collapse: separate; border-spacing: 0; min-width: 100%; }
+.tabla-completa th, .tabla-completa td { padding: 8px 12px; border: 1px solid var(--esp-border); border-width: 0 1px 1px 0; vertical-align: top; }
+.tabla-completa tr > :first-child { border-left-width: 1px; }
+.tabla-completa th { position: sticky; top: 0; border-top-width: 1px; background: var(--esp-bg-sunken); }
+.cm-vivo .wikilink { color: var(--esp-accent); cursor: pointer; text-decoration: none; border-bottom: 1px solid color-mix(in srgb, var(--esp-accent) 40%, transparent); }
+.cm-vivo .wikilink.no-existe { color: var(--esp-text-muted); border-bottom-style: dashed; }

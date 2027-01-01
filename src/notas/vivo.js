@@ -12,6 +12,10 @@ import { partirWikilink } from '../vendor/notas/wikilinks.js'
 //
 // `obtener()` devuelve { ruta, resolver, onSeguirEnlace } al momento de usarse
 // (cambian sin recrear el editor).
+//
+// Copiado de notas (`src/componentes/vivo.js`), salvo que enlaces y casillas
+// responden al `click` y no al apoyar el dedo: si no, desplazarse desde un
+// enlace lo abre. El `mousedown` solo evita que el toque enfoque el editor.
 
 const WIKILINK = /\[\[([^[\]\n]+?)\]\]/g;
 
@@ -33,9 +37,9 @@ class Wikilink extends WidgetType {
     const el = document.createElement('span');
     el.className = this.existe ? 'wikilink' : 'wikilink no-existe';
     el.textContent = alias || (seccion ? `${destino} › ${seccion}` : destino);
-    el.addEventListener('pointerdown', (e) => {
+    el.addEventListener('mousedown', (e) => e.preventDefault());
+    el.addEventListener('click', (e) => {
       e.preventDefault();
-      e.stopPropagation();
       this.obtener().onSeguirEnlace(destino);
     });
     return el;
@@ -55,14 +59,14 @@ class Casilla extends WidgetType {
     el.type = 'checkbox';
     el.className = 'cm-vivo-casilla';
     el.checked = this.marcada;
-    el.addEventListener('mousedown', (e) => {
+    el.addEventListener('mousedown', (e) => e.preventDefault());
+    el.addEventListener('click', (e) => {
+      // El estado lo manda el texto: el clic nativo no debe alternarla otra vez.
       e.preventDefault();
       // La posición se busca al hacer clic: la del widget cambia al escribir.
       const pos = view.posAtDOM(el);
       view.dispatch({ changes: { from: pos + 1, to: pos + 2, insert: this.marcada ? ' ' : 'x' }, userEvent: 'input' });
     });
-    // El estado lo manda el texto: el clic nativo no debe alternarla otra vez.
-    el.addEventListener('pointerdown', (e) => e.preventDefault());
     return el;
   }
 }
@@ -445,9 +449,12 @@ function decorarTablas(state) {
   return Decoration.set(decos, true);
 }
 
+const esNota = (href) => /\.md(#.*)?$/i.test(href) && !/^[a-z][a-z0-9+.-]*:/i.test(href);
+const esSeguible = (href = '') => esNota(href) || /^https?:/i.test(href);
+
 // Abre un [texto](url): otra nota del vault o una página aparte.
 function seguirHref(href, obtener) {
-  if (/\.md(#.*)?$/i.test(href) && !/^[a-z][a-z0-9+.-]*:/i.test(href)) {
+  if (esNota(href)) {
     let destino = href.replace(/#.*$/, '');
     try {
       destino = decodeURIComponent(destino);
@@ -491,8 +498,12 @@ export function vistaEnVivo(obtener) {
     {
       decorations: (v) => v.decorations,
       eventHandlers: {
-        pointerdown(e) {
-          if (e.button !== 0) return false;
+        mousedown(e) {
+          if (!esSeguible(e.target.closest?.('.cm-vivo-enlace')?.dataset.href)) return false;
+          e.preventDefault();
+          return true;
+        },
+        click(e) {
           const enlace = e.target.closest?.('.cm-vivo-enlace');
           if (!enlace) return false;
           if (!seguirHref(enlace.dataset.href ?? '', obtener)) return false;

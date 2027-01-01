@@ -2,6 +2,10 @@
 
 ## Sin publicar
 
+- Notas: se escriben sobre la nota ya renderizada, sin pasar de leer a editar.
+  Las casillas se marcan con un toque, y las tablas anchas se pueden ver a
+  pantalla completa. Con autocorrección, menú para copiar todo el texto o
+  eliminar, y al entrar se abre la última nota donde se quedó.
 - Mensajes: deslizar un mensaje a la derecha lo responde, con la cita encima del
   texto. Tocar la cita lleva al mensaje original. En el escritorio las
   respuestas todavía se ven sin la cita.

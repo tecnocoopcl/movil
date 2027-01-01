@@ -17,6 +17,7 @@ espacio (rama `release/3.0.0-beta`) o desde notas (`main`).
 
 | `notas/sincronia.js`, `borradores.js`, `wikilinks.js` | notas: `src/notas/` |
 | `notas/vault.js` | notas: `src/pod/vault.js`, con el `fetch` inyectado y sin la copia local de espacio (en el celular no existe) |
+| `../notas/vivo.js` y sus estilos en `notas.css` | notas: `src/componentes/vivo.js` y `src/notas.css`. Enlaces y casillas responden al `click`, no al apoyar el dedo |
 | `musica/` | música: `src/`, sin lo que en el celular reemplaza `src/musica/` (`App`, `Sidebar`, `TopBar`) ni el login |
 | `mensajes/main/` (`servicio`, `operations`, `rdf`), `mensajes/shared/index.js`, `mensajes/renderer/formato.js` | `packages/mensajes/src/` |
 | `almacen/index.js` | `packages/almacen/src/` |
