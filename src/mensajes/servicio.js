@@ -161,6 +161,11 @@ export async function enviar(raiz, texto, respuestaA) {
   void sincronizar()
 }
 
+export async function reaccionar(raiz, url, emoji) {
+  await mensajes.reaccionar(raiz, url, emoji)
+  void sincronizar()
+}
+
 /** Los contactos de espacio, para el campo «Para». Sin ellos se escribe el nombre a mano. */
 export async function leerContactos() {
   const ctx = await contexto(cuenta)

@@ -1,4 +1,5 @@
 import { Parser, Store } from 'n3'
+import { esEmoji } from '../shared/index.js'
 
 /**
  * Solid Chat (https://solid.github.io/chat/) como RDF.
@@ -107,7 +108,56 @@ _:parche a solid:InsertDeletePatch;
 `
 }
 
-/** Mensajes de un archivo de día, sin ordenar ni resolver ediciones. */
+/** Las clases de `schema:Action` que Solid Chat asocia a un emoji; el resto va como `ReactAction`. */
+const ACCIONES = { AgreeAction: '👍', DisagreeAction: '👎', EndorseAction: '⭐️', LikeAction: '❤️' }
+
+/**
+ * Parche N3 que agrega una reacción (`schema:Action` con el emoji en
+ * `sioc:content`). Solo inserciones, así que no se borra la anterior: vale la
+ * última de cada persona, y sin `emoji` lleva `dateDeleted` y la quita.
+ */
+export function parcheReaccion({ dia, id, autor, emoji, creado, reaccionA }) {
+  const clase = Object.keys(ACCIONES).find((c) => ACCIONES[c] === emoji) ?? 'ReactAction'
+  return `@prefix solid: <http://www.w3.org/ns/solid/terms#>.
+@prefix schema: <${SCHEMA}>.
+@prefix dct: <${DCT}>.
+@prefix sioc: <${SIOC}>.
+@prefix xsd: <${XSD}>.
+
+_:parche a solid:InsertDeletePatch;
+  solid:inserts {
+    <${dia}#${id}> a schema:${clase};
+      schema:agent <${autor}>;
+      schema:target <${reaccionA}>;
+      dct:created ${fecha(creado)};
+      ${emoji ? `sioc:content ${literal(emoji)}` : `schema:dateDeleted ${fecha(creado)}`}.
+  }.
+`
+}
+
+/** Las reacciones de un archivo de día, también las de otros clientes (sin fecha o sin emoji explícito). */
+function reaccionesDe(store) {
+  return store.getQuads(null, `${SCHEMA}target`, null, null).flatMap(({ subject, object }) => {
+    const uno = (pred) => store.getObjects(subject, pred, null)[0]?.value
+    const autor = uno(`${SCHEMA}agent`)
+    if (!autor) return []
+    const clase = uno(RDF_TYPE)?.slice(SCHEMA.length)
+    const emoji = uno(`${SCHEMA}dateDeleted`) ? null : (uno(`${SIOC}content`) ?? ACCIONES[clase])
+    if (emoji !== null && !esEmoji(emoji)) return []
+    const creado = new Date(uno(`${DCT}created`) ?? 0)
+    if (Number.isNaN(creado.getTime())) return []
+    return [{
+      id: subject.value.split('#')[1] ?? subject.value,
+      url: subject.value,
+      creado: creado.toISOString(),
+      autor,
+      reaccionA: object.value,
+      emoji,
+    }]
+  })
+}
+
+/** Mensajes y reacciones (con `reaccionA`) de un archivo de día, sin ordenar ni resolver ediciones. */
 export function diaDesdeTurtle(texto, url) {
   const store = new Store()
   try {
@@ -137,7 +187,7 @@ export function diaDesdeTurtle(texto, url) {
     })
   }
   const vistos = new Set()
-  return mensajes.filter((m) => !vistos.has(m.id) && vistos.add(m.id))
+  return [...mensajes, ...reaccionesDe(store)].filter((m) => !vistos.has(m.id) && vistos.add(m.id))
 }
 
 /** Raíces contenidas en un listado de contenedor (`ldp:contains`). */

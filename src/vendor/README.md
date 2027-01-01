@@ -46,10 +46,11 @@ con los cambios de espacio que estaban sin commitear (ADR-054, después de la
 3.0.0-beta.23). La vista, el buzón y la sincronización son de `src/mensajes/`.
 Sus pruebas están en espacio.
 
-Responder mensajes se hizo aquí primero y **falta llevarlo a espacio**; volver a
-copiar sin eso lo borra. Es `respuestaA` (`sioc:reply_of`) en `rdf.js`,
-`operations.js` y `servicio.js`, y `esMensajeDe` y `conCitas` en
-`shared/index.js`.
+Responder y reaccionar a mensajes se hizo aquí primero y **falta llevarlo a
+espacio**; volver a copiar sin eso lo borra. En `rdf.js`, `operations.js` y
+`servicio.js` son `respuestaA` (`sioc:reply_of`) y `reaccionA` (`schema:Action`,
+como en Solid Chat); en `shared/index.js`, `esMensajeDe`, `conCitas`, `esEmoji`,
+`conReacciones` y el filtro de reacciones en `mensajesVisibles`.
 
 En `musica/` cambian, además:
 

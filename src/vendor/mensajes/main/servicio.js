@@ -1,10 +1,10 @@
 import { randomUUID } from '../../almacen/nodo.js'
 import { buildActivity } from '../../solid-core/ldn.js'
 import {
-  chatDirecto, conCitas, contarNoLeidos, esMensajeDe, esRaizConocida, limpiarTexto, mensajesVisibles, mezclarChats, parsearDestinatarios,
+  chatDirecto, conCitas, conReacciones, contarNoLeidos, esEmoji, esMensajeDe, esRaizConocida, limpiarTexto, mensajesVisibles, mezclarChats, parsearDestinatarios,
 } from '../shared/index.js'
 import {
-  MensajesError, agregarParticipantes, crearChat, enviarMensaje, leerChat, leerDia, raizDeCanal, sellarMensaje, ultimosDias, yaLlego,
+  MensajesError, agregarParticipantes, crearChat, enviarMensaje, leerChat, leerDia, raizDeCanal, sellarMensaje, sellarReaccion, ultimosDias, yaLlego,
 } from './operations.js'
 
 /** Tope de chats por cuenta: cualquiera puede mandar una invitación. */
@@ -90,7 +90,7 @@ export function crearMensajes({ getCuenta, getAlmacen, getPod, avisar, setForeig
     const { dias } = await c.historial(raiz).leer()
     const llegados = new Set(Object.values(dias).flat().map((m) => m.id))
     return (await c.cola.leer())
-      .filter((t) => t.grupo === raiz && !llegados.has(t.sello?.id))
+      .filter((t) => t.grupo === raiz && !t.reaccionA && !llegados.has(t.sello?.id))
       .map((t) => ({
         id: t.id, url: '', creado: t.escrito, autor: c.yo, contenido: t.texto,
         ...(t.respuestaA ? { respuestaA: t.respuestaA } : {}),
@@ -103,7 +103,11 @@ export function crearMensajes({ getCuenta, getAlmacen, getPod, avisar, setForeig
     const chat = await buscar(c, raiz)
     const { dias, hayMas } = await c.historial(raiz).leer()
     const mensajes = [...(await guardados(c, raiz)), ...(await porEnviar(c, raiz))]
-    return { mensajes: conCitas(mensajes, Object.values(dias).flat()), hayMas, chat }
+    const todos = Object.values(dias).flat()
+    const reacciones = (await c.cola.leer())
+      .filter((t) => t.grupo === raiz && t.reaccionA)
+      .map(({ reaccionA, emoji }) => ({ reaccionA, emoji, autor: c.yo }))
+    return { mensajes: conReacciones(conCitas(mensajes, todos), todos, reacciones), hayMas, chat }
   }
 
   /** Trae del pod lo que falta de un chat. Con `mas`, también una semana más atrás. */
@@ -158,21 +162,28 @@ export function crearMensajes({ getCuenta, getAlmacen, getPod, avisar, setForeig
       ...(chat.titulo ? { name: chat.titulo } : {}),
     })
 
-  /** Entrega un mensaje de la cola. Puede ser un reintento cuya respuesta se perdió: primero se mira si ya llegó. */
+  /** Entrega un mensaje o una reacción de la cola. Puede ser un reintento cuya respuesta se perdió: primero se mira si ya llegó. */
   async function entregar(c, tarea, { fetch }, anotar) {
     const chat = (await chatsDe(c)).find((x) => x.raiz === tarea.grupo)
+    if (!chat && tarea.reaccionA) return
     if (!chat) throw Object.assign(new MensajesError('Ese chat ya no está en tu lista.'), { definitivo: true })
     let mensaje = tarea.sello
     try {
       if (!mensaje || !(await yaLlego(mensaje, { fetch }))) {
         // Al vaciar la cola salen varios en el mismo milisegundo, y el orden es la hora.
         c.ultimoEnvio = Math.max(Date.now(), c.ultimoEnvio + 1)
-        mensaje = sellarMensaje(chat, tarea.texto, c.yo, { ahora: new Date(c.ultimoEnvio), respuestaA: tarea.respuestaA })
+        const ahora = new Date(c.ultimoEnvio)
+        mensaje = tarea.reaccionA
+          ? sellarReaccion(chat, tarea, c.yo, { ahora })
+          : sellarMensaje(chat, tarea.texto, c.yo, { ahora, respuestaA: tarea.respuestaA })
         await anotar({ sello: mensaje })
         await enviarMensaje(chat, mensaje, { fetch })
       }
     } catch (err) {
-      if (DEFINITIVOS.has(err.status)) err.definitivo = true
+      if (!DEFINITIVOS.has(err.status)) throw err
+      // Una reacción rechazada no se queda esperando como un mensaje: se deshace y se dice.
+      if (tarea.reaccionA) return emitir('mensajes:reaccion-rechazada', { raiz: chat.raiz, error: err.message })
+      err.definitivo = true
       throw err
     }
     const [dia] = mensaje.url.split('#')
@@ -180,6 +191,8 @@ export function crearMensajes({ getCuenta, getAlmacen, getPod, avisar, setForeig
       const delDia = v.dias[dia] ?? []
       return delDia.some((m) => m.id === mensaje.id) ? v : { ...v, dias: { ...v.dias, [dia]: [...delDia, mensaje] } }
     })
+    // Sin aviso a los demás: su buzón diría que les escribieron. La ven al refrescar el chat.
+    if (mensaje.reaccionA) return emitir('mensajes:actualizado', chat.raiz)
     await cambiarChat(c, chat.raiz, { ultimo: resumen(mensaje), ultimoLeido: mensaje.creado })
     emitir('mensajes:actualizado', chat.raiz)
     // Si el aviso no llega, el mensaje igual está en el chat: se verá al abrirlo.
@@ -257,6 +270,17 @@ export function crearMensajes({ getCuenta, getAlmacen, getPod, avisar, setForeig
         id: randomUUID(), grupo: raiz, texto: contenido, escrito: new Date().toISOString(),
         ...(respuestaA ? { respuestaA } : {}),
       })
+      emitir('mensajes:actualizado', raiz)
+      alEscribir()
+    },
+
+    /** Reacciona al mensaje `url`; reemplaza la reacción anterior. `emoji: null` la quita. */
+    async reaccionar(raiz, url, emoji) {
+      const c = actual()
+      await buscar(c, raiz)
+      if (!esMensajeDe(raiz, url)) throw new MensajesError('Ese mensaje no es de este chat.')
+      if (emoji !== null && !esEmoji(emoji)) throw new MensajesError('Eso no es un emoji.')
+      await c.cola.agregar({ id: randomUUID(), grupo: raiz, reaccionA: url, emoji, escrito: new Date().toISOString() })
       emitir('mensajes:actualizado', raiz)
       alEscribir()
     },

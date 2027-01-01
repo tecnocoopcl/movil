@@ -7,17 +7,19 @@ const TOPE = 76
 const INICIO = 10
 /** El borde izquierdo es de iOS: deslizar desde ahí vuelve atrás. */
 const BORDE = 24
+const MANTENER_MS = 420
 
 /**
  * Deslizar `ref` a la derecha con el dedo llama a `alSoltar`. Mueve el elemento
  * con `--corrido` y `--avance` (0 a 1), sin volver a dibujar React. El
  * elemento lleva `touch-action: pan-y`: si el dedo va en vertical, el navegador
- * desplaza la lista y cancela el gesto.
+ * desplaza la lista y cancela el gesto. Dejar el dedo quieto llama a `alMantener`.
  */
-export function useDeslizar(ref, alSoltar) {
-  const gesto = useRef(null) // { id, x, y, activo, listo }
+export function useDeslizar(ref, alSoltar, alMantener) {
+  const gesto = useRef(null) // { id, x, y, activo, listo, reloj }
 
   const soltar = () => {
+    clearTimeout(gesto.current?.reloj)
     gesto.current = null
     const el = ref.current
     el?.classList.remove('is-deslizando', 'is-listo')
@@ -30,12 +32,19 @@ export function useDeslizar(ref, alSoltar) {
   useEffect(() => {
     if (!activo) soltar()
   })
+  useEffect(() => () => clearTimeout(gesto.current?.reloj), [])
   if (!activo) return {}
 
   return {
     onPointerDown(e) {
-      if (!e.isPrimary || e.pointerType === 'mouse' || e.clientX < BORDE) return
-      gesto.current = { id: e.pointerId, x: e.clientX, y: e.clientY, activo: false, listo: false }
+      if (!e.isPrimary || e.pointerType === 'mouse') return soltar()
+      clearTimeout(gesto.current?.reloj)
+      const reloj = setTimeout(() => {
+        soltar()
+        navigator.vibrate?.(10)
+        alMantener()
+      }, MANTENER_MS)
+      gesto.current = { id: e.pointerId, x: e.clientX, y: e.clientY, activo: false, listo: false, reloj }
     },
     onPointerMove(e) {
       const g = gesto.current
@@ -45,6 +54,8 @@ export function useDeslizar(ref, alSoltar) {
         // Hacia el otro lado, en vertical o seleccionando texto: no es para nosotros.
         if (dx < -INICIO || Math.abs(e.clientY - g.y) > Math.max(INICIO, dx) || !getSelection().isCollapsed) return soltar()
         if (dx < INICIO) return
+        if (g.x < BORDE) return soltar()
+        clearTimeout(g.reloj)
         g.activo = true
         ref.current.setPointerCapture(g.id)
         ref.current.classList.add('is-deslizando')
@@ -64,5 +75,9 @@ export function useDeslizar(ref, alSoltar) {
       if (g.listo) alSoltar()
     },
     onPointerCancel: soltar,
+    // En Android, mantener presionado abre además el menú del navegador.
+    onContextMenu(e) {
+      if (e.nativeEvent.pointerType !== 'mouse') e.preventDefault()
+    },
   }
 }

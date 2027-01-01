@@ -89,7 +89,7 @@ export function chatDirecto(chats, yo, otro) {
 export function mensajesVisibles(mensajes) {
   const reemplazados = new Set(mensajes.filter((m) => m.reemplazadoPor).map((m) => m.id))
   return mensajes
-    .filter((m) => !reemplazados.has(m.id))
+    .filter((m) => !m.reaccionA && !reemplazados.has(m.id))
     .map((m) => (m.borrado ? { ...m, contenido: MENSAJE_BORRADO } : m))
     .sort((a, b) => a.creado.localeCompare(b.creado) || a.id.localeCompare(b.id))
 }
@@ -99,22 +99,63 @@ export function esMensajeDe(raiz, url) {
   return typeof url === 'string' && url.startsWith(raiz) && /^\d{4}\/\d{2}\/\d{2}\/chat\.ttl#[^\s<>"{}|\\^`]+$/.test(url.slice(raiz.length))
 }
 
+/** ¿Es un solo emoji? Llega de otros y se muestra tal cual: nada de textos. */
+export function esEmoji(texto) {
+  return (
+    typeof texto === 'string' &&
+    /^(?:\p{RI}{2}|[0-9#*]\uFE0F?\u20E3|\p{ExtPict}(?:\uFE0F|\p{EMod})?[\u{E0020}-\u{E007F}]*(?:\u200D\p{ExtPict}(?:\uFE0F|\p{EMod})?)*)$/u.test(texto)
+  )
+}
+
+/** El mensaje que se ve hoy en lugar del de `url`: cada edición reemplaza a la anterior. */
+function buscadorVigente(todos) {
+  const porUrl = new Map(todos.map((m) => [m.url, m]))
+  const porId = new Map(todos.map((m) => [m.id, m]))
+  return (url) => {
+    let m = porUrl.get(url)
+    // Los `vistos` cortan un ciclo.
+    for (const vistos = new Set(); m?.reemplazadoPor && !vistos.has(m); ) {
+      vistos.add(m)
+      m = porId.get(m.reemplazadoPor) ?? m
+    }
+    return m
+  }
+}
+
+/**
+ * Agrega `reacciones` ([{ autor, emoji }]) a los mensajes: una por persona, la
+ * última. `porEnviar` son las que aún no salen del equipo, en orden: llegarán
+ * después que todas.
+ */
+export function conReacciones(mensajes, todos, porEnviar = []) {
+  const vigente = buscadorVigente(todos)
+  const enviadas = todos.filter((m) => m.reaccionA).sort((a, b) => a.creado.localeCompare(b.creado) || a.id.localeCompare(b.id))
+  const porMensaje = new Map()
+  for (const { reaccionA, autor, emoji } of [...enviadas, ...porEnviar]) {
+    const url = vigente(reaccionA)?.url
+    if (!url) continue
+    if (!porMensaje.has(url)) porMensaje.set(url, new Map())
+    const deEste = porMensaje.get(url)
+    if (emoji) deEste.set(autor, emoji)
+    else deEste.delete(autor)
+  }
+  return mensajes.map((m) => {
+    const suyas = m.borrado ? null : porMensaje.get(m.url)
+    return suyas?.size ? { ...m, reacciones: [...suyas].map(([autor, emoji]) => ({ autor, emoji })) } : m
+  })
+}
+
 /**
  * Agrega `cita` a las respuestas: el mensaje citado como se ve hoy (editado o
  * borrado), o `null` si no está entre `todos`.
  */
 export function conCitas(mensajes, todos) {
-  const porUrl = new Map(todos.map((m) => [m.url, m]))
-  const vigente = (url) => {
-    let m = porUrl.get(url)
-    // Cada edición reemplaza a la anterior; los `vistos` cortan un ciclo.
-    for (const vistos = new Set(); m?.reemplazadoPor && !vistos.has(m); ) {
-      vistos.add(m)
-      m = todos.find((x) => x.id === m.reemplazadoPor) ?? m
-    }
+  const vigente = buscadorVigente(todos)
+  const cita = (url) => {
+    const m = vigente(url)
     return m ? { url: m.url, autor: m.autor, contenido: m.borrado ? MENSAJE_BORRADO : m.contenido } : null
   }
-  return mensajes.map((m) => (m.respuestaA ? { ...m, cita: vigente(m.respuestaA) } : m))
+  return mensajes.map((m) => (m.respuestaA ? { ...m, cita: cita(m.respuestaA) } : m))
 }
 
 /** Día local de un mensaje, para separadores en la conversación. */

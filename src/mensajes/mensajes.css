@@ -110,11 +110,13 @@
 /* `pan-y`: el desplazamiento sigue siendo del navegador, y el gesto horizontal, nuestro. */
 .msj__mensaje { position: relative; display: flex; flex-direction: column; align-items: flex-start; margin: 2px 0; border-radius: var(--esp-radius-lg); touch-action: pan-y; }
 .msj__mensaje.es-mio { align-items: flex-end; }
-.msj__mensaje > .msj__burbuja { transform: translateX(var(--corrido, 0)); transition: transform 180ms ease-out; }
+/* Mantener presionado abre la hoja, no la selección de texto: copiar está ahí. */
+@media (pointer: coarse) { .con-gestos { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } }
+.msj__mensaje > :is(.msj__burbuja, .msj__reacciones) { transform: translateX(var(--corrido, 0)); transition: transform 180ms ease-out; }
 .msj__flecha { position: absolute; left: var(--esp-space-3); top: 50%; translate: 0 -50%; opacity: var(--avance, 0); scale: calc(0.6 + 0.4 * var(--avance, 0)); color: var(--esp-text-muted); pointer-events: none; transition: opacity 180ms, scale 180ms; }
-.msj__mensaje.is-deslizando > :is(.msj__burbuja, .msj__flecha) { transition: none; }
+.msj__mensaje.is-deslizando > :is(.msj__burbuja, .msj__reacciones, .msj__flecha) { transition: none; }
 .msj__mensaje.is-listo > .msj__flecha { color: var(--esp-accent); }
-@media (prefers-reduced-motion: reduce) { .msj__mensaje > :is(.msj__burbuja, .msj__flecha) { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .msj__mensaje > :is(.msj__burbuja, .msj__reacciones, .msj__flecha) { transition: none; } }
 .msj__responder:not(:focus-visible) { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
 .msj__burbuja { max-width: 80%; box-sizing: border-box; padding: var(--esp-space-2) var(--esp-space-3); border-radius: var(--esp-radius-lg); background: var(--esp-hover-strong); }
 .es-mio .msj__burbuja { background: var(--esp-accent); color: var(--esp-accent-text); }
@@ -128,6 +130,26 @@
 .msj__respondiendo .msj__cita { flex: 1; border-left-color: var(--esp-accent); }
 .msj__respondiendo + .msj__redactar { border-top: none; }
 .msj__pie { display: block; text-align: right; font-size: var(--esp-fs-sm); }
+.msj .msj__reacciones { position: relative; display: flex; align-items: center; gap: var(--esp-space-1); min-height: 28px; margin: -6px var(--esp-space-2) var(--esp-space-1); padding: 0 var(--esp-space-2); border: 2px solid var(--esp-bg); border-radius: 999px; background: var(--esp-bg-sunken); color: var(--esp-text); font-size: var(--esp-fs-lg); line-height: 1; }
+/* El toque, de 44 px aunque se vea más chico. */
+.msj__reacciones::after { content: ''; position: absolute; inset: -4px -6px -12px; }
+.msj__reacciones small { font-size: var(--esp-fs-sm); }
+
+.msj__hoja { box-sizing: border-box; width: 100%; max-width: 520px; max-height: 80dvh; margin: auto auto 0; padding: 0; border: none; border-radius: var(--esp-radius-lg) var(--esp-radius-lg) 0 0; background: var(--esp-bg-elevated); color: var(--esp-text); box-shadow: var(--esp-elev-3); overflow-y: auto; overscroll-behavior: contain; }
+/* Se abre con el dedo aún apoyado: iOS seleccionaría el texto de la hoja. */
+.msj__hoja { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.msj__hoja::backdrop { background: rgb(0 0 0 / 0.4); }
+.msj__hoja-cuerpo { display: flex; flex-direction: column; gap: var(--esp-space-2); padding: var(--esp-space-4) var(--esp-space-4) calc(var(--esp-space-3) + env(safe-area-inset-bottom)); }
+.msj__hoja .msj__cita { border-left-color: var(--esp-accent); }
+.msj__emojis { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--esp-space-1); }
+.msj .msj__emojis button { min-width: 0; height: 46px; padding: 0; border: none; border-radius: var(--esp-radius); background: none; font-size: 28px; line-height: 1; }
+.msj .msj__emojis button:active { background: var(--esp-hover-strong); }
+.msj .msj__emojis button[aria-pressed='true'] { background: var(--esp-selected); }
+.msj .msj__emojis .msj__emojis-mas { background: var(--esp-hover-strong); color: var(--esp-text-muted); }
+.msj__quienes { list-style: none; display: flex; flex-wrap: wrap; gap: var(--esp-space-1) var(--esp-space-3); margin: 0; padding: 0; color: var(--esp-text-muted); }
+.msj .msj__opcion { min-height: 48px; padding: 0 var(--esp-space-2); border: none; border-top: 1px solid var(--esp-border); background: none; font-size: var(--esp-fs-lg); text-align: left; }
+.msj__opcion:active { background: var(--esp-hover-strong); }
+
 .msj__fallo { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 var(--esp-space-2); font-size: var(--esp-fs-sm); color: var(--esp-text-muted); }
 .msj__fallo span { flex-basis: 100%; padding-top: var(--esp-space-1); text-align: right; }
 .msj__fallo button { min-height: 44px; padding: 0 var(--esp-space-2); border: none; background: none; color: var(--esp-accent); }

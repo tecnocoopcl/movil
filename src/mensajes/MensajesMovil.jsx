@@ -3,7 +3,7 @@ import { completar, sugerencias } from '../vendor/contactos/shared/index.js'
 import { corta, etiquetaDia, hora } from '../vendor/mensajes/renderer/formato.js'
 import { MAX_MENSAJE, agruparPorDia, esMensajeDe, nombreCorto, tituloDelChat } from '../vendor/mensajes/shared/index.js'
 import { irA, leerRuta, volver } from './ruta.js'
-import { alEntrar, enviar, escuchar, leerContactos, mensajes as servicio, obtenerEstado } from './servicio.js'
+import { alEntrar, enviar, escuchar, leerContactos, mensajes as servicio, obtenerEstado, reaccionar } from './servicio.js'
 import { useDeslizar } from './useDeslizar.js'
 import './mensajes.css'
 
@@ -18,6 +18,12 @@ import './mensajes.css'
 const SONDEO_MS = 20_000
 const PRIVACIDAD = 'Los mensajes no están cifrados de extremo a extremo: quien administra el servidor podría leerlos.'
 const ESTADO = { pendiente: 'Por enviar', error: 'No enviado' }
+
+const EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🙏']
+const MAS_EMOJIS = [
+  '👎', '👏', '🙌', '💪', '🤝', '✊', '👋', '👌', '🔥', '🎉', '✨', '⭐️', '💯', '✅', '❌', '👀', '💜', '💔',
+  '😊', '😍', '🥰', '😘', '😎', '😅', '🤣', '😉', '🤔', '😬', '😱', '😭', '😡', '🥳', '😴', '🤯', '🫶',
+]
 
 const nombres = (webIds) => webIds.map(nombreCorto).join(', ')
 
@@ -281,6 +287,7 @@ function Chat({ yo, chat, aviso, onAviso }) {
   const [error, setError] = useState(null)
   const [desfase, setDesfase] = useState(null) // por qué puede no estar al día
   const [detalles, setDetalles] = useState(false)
+  const [elegido, setElegido] = useState(null) // url del mensaje con la hoja abierta
   const [trayendo, setTrayendo] = useState(false)
   const teclado = useTeclado()
 
@@ -304,6 +311,7 @@ function Chat({ yo, chat, aviso, onAviso }) {
     void deAqui()
     return escuchar((canal, datos) => {
       if (canal === 'pasada' || (canal === 'mensajes:actualizado' && datos === raiz)) void deAqui()
+      if (canal === 'mensajes:reaccion-rechazada' && datos.raiz === raiz) setError('No se pudo guardar tu reacción.')
     })
   }, [raiz, mostrar])
 
@@ -407,6 +415,8 @@ function Chat({ yo, chat, aviso, onAviso }) {
       setError(err.message)
     }
   }
+  const abrirHoja = ({ url }) => setElegido(url)
+  const enHoja = elegido && lista.find((m) => m.url === elegido && !m.borrado)
   const conError = (promesa) => promesa.catch((err) => setError(err.message))
 
   return (
@@ -452,8 +462,9 @@ function Chat({ yo, chat, aviso, onAviso }) {
             <div className="msj__dia">{etiquetaDia(g.dia)}</div>
             {g.mensajes.map((m) => {
               const mio = m.autor === yo
+              const enElPod = !m.borrado && esMensajeDe(raiz, m.url)
               return (
-                <Mensaje key={m.id} mensaje={m} mio={mio} onResponder={!m.borrado && esMensajeDe(raiz, m.url) ? responder : null}>
+                <Mensaje key={m.id} mensaje={m} mio={mio} onResponder={enElPod ? responder : null} onMantener={abrirHoja}>
                   <div className="msj__burbuja">
                     {!mio && chat.participantes.length > 2 && <strong>{nombreCorto(m.autor)}</strong>}
                     {m.respuestaA && (
@@ -467,6 +478,7 @@ function Chat({ yo, chat, aviso, onAviso }) {
                       {m.estado && ` · ${ESTADO[m.estado]}`}
                     </span>
                   </div>
+                  {m.reacciones && <Reacciones yo={yo} reacciones={m.reacciones} onAbrir={() => abrirHoja(m)} />}
                   {m.estado === 'error' && (
                     <div className="msj__fallo">
                       <span>{m.error}</span>
@@ -519,7 +531,113 @@ function Chat({ yo, chat, aviso, onAviso }) {
           </svg>
         </button>
       </form>
+
+      {enHoja && (
+        <Hoja
+          yo={yo}
+          mensaje={enHoja}
+          onCerrar={() => setElegido(null)}
+          onReaccion={(emoji) => void conError(reaccionar(raiz, enHoja.url, emoji))}
+          onResponder={() => responder(enHoja)}
+          onError={setError}
+        />
+      )}
     </div>
+  )
+}
+
+/** Los emojis bajo la burbuja, del más usado al menos; tocarlos muestra de quién son. */
+function Reacciones({ yo, reacciones, onAbrir }) {
+  const cuentas = new Map()
+  for (const { emoji } of reacciones) cuentas.set(emoji, (cuentas.get(emoji) ?? 0) + 1)
+  const emojis = [...cuentas.keys()].sort((a, b) => cuentas.get(b) - cuentas.get(a))
+  const quienes = reacciones.map((r) => `${r.autor === yo ? 'Tú' : nombreCorto(r.autor)} ${r.emoji}`).join(', ')
+  return (
+    <button type="button" className="msj__reacciones" onClick={onAbrir} aria-label={`Reacciones: ${quienes}`}>
+      <span>{emojis.slice(0, 4).join(' ')}</span>
+      {reacciones.length > 1 && <small>{reacciones.length}</small>}
+    </button>
+  )
+}
+
+/** Lo que se puede hacer con un mensaje: reaccionar, responder y copiar. */
+function Hoja({ yo, mensaje, onCerrar, onReaccion, onResponder, onError }) {
+  const dialogo = useRef(null)
+  const [mas, setMas] = useState(false)
+  useEffect(() => {
+    if (!dialogo.current.open) dialogo.current.showModal()
+  }, [])
+
+  const reacciones = mensaje.reacciones ?? []
+  const mia = reacciones.find((r) => r.autor === yo)?.emoji
+  // La propia siempre a la vista, para poder quitarla.
+  const rapidos = mia && !EMOJIS.includes(mia) ? [mia, ...EMOJIS.slice(0, -1)] : EMOJIS
+  const boton = (emoji) => (
+    <button
+      key={emoji}
+      type="button"
+      aria-pressed={emoji === mia}
+      aria-label={emoji === mia ? `Quitar ${emoji}` : `Reaccionar con ${emoji}`}
+      onClick={() => {
+        onReaccion(emoji === mia ? null : emoji)
+        onCerrar()
+      }}
+    >
+      {emoji}
+    </button>
+  )
+
+  return (
+    <dialog
+      ref={dialogo}
+      className="msj__hoja"
+      aria-label="Opciones del mensaje"
+      onClose={onCerrar}
+      onClick={(e) => e.target === e.currentTarget && onCerrar()}
+    >
+      <div className="msj__hoja-cuerpo">
+        <div className="msj__cita">
+          <Cita yo={yo} mensaje={mensaje} />
+        </div>
+        <div className="msj__emojis">
+          {rapidos.map(boton)}
+          <button type="button" className="msj__emojis-mas" onClick={() => setMas((v) => !v)} aria-expanded={mas} aria-label="Más emojis">
+            {mas ? '−' : '+'}
+          </button>
+          {mas && [...MAS_EMOJIS, ...EMOJIS].filter((e) => !rapidos.includes(e)).map(boton)}
+        </div>
+        {reacciones.length > 0 && (
+          <ul className="msj__quienes" aria-label="Reacciones">
+            {reacciones.map((r) => (
+              <li key={r.autor}>
+                {r.emoji} {r.autor === yo ? 'Tú' : nombreCorto(r.autor)}
+              </li>
+            ))}
+          </ul>
+        )}
+        <button
+          type="button"
+          className="msj__opcion"
+          onClick={() => {
+            // Cerrada primero: mientras está abierta, el campo no puede tomar el foco.
+            dialogo.current.close()
+            onResponder()
+          }}
+        >
+          Responder
+        </button>
+        <button
+          type="button"
+          className="msj__opcion"
+          onClick={() => {
+            navigator.clipboard.writeText(mensaje.contenido).catch(() => onError('No se pudo copiar el mensaje.'))
+            onCerrar()
+          }}
+        >
+          Copiar texto
+        </button>
+      </div>
+    </dialog>
   )
 }
 
@@ -532,20 +650,23 @@ function Cita({ yo, mensaje }) {
   )
 }
 
-/** Un mensaje; deslizarlo a la derecha lo responde. Sin `onResponder` (aún no llega al pod, o borrado) queda fijo. */
-function Mensaje({ mensaje, mio, onResponder, children }) {
+/** Un mensaje; deslizarlo a la derecha lo responde y mantenerlo presionado abre su hoja. Sin `onResponder` (aún no llega al pod, o borrado) queda fijo. */
+function Mensaje({ mensaje, mio, onResponder, onMantener, children }) {
   const fila = useRef(null)
-  const gesto = useDeslizar(fila, onResponder && (() => onResponder(mensaje)))
+  const gesto = useDeslizar(fila, onResponder && (() => onResponder(mensaje)), () => onMantener(mensaje))
   return (
-    <div ref={fila} className={`msj__mensaje${mio ? ' es-mio' : ''}`} data-url={mensaje.url || undefined} {...gesto}>
+    <div ref={fila} className={`msj__mensaje${mio ? ' es-mio' : ''}${onResponder ? ' con-gestos' : ''}`} data-url={mensaje.url || undefined} {...gesto}>
       {onResponder && (
         <>
           <svg className="msj__flecha" viewBox="0 0 24 24" width="20" height="20" aria-hidden fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M9 7l-5 5 5 5M4 12h10a6 6 0 0 1 6 6" />
           </svg>
-          {/* Lo mismo que el gesto, para teclado y lector de pantalla. */}
+          {/* Lo mismo que los gestos, para teclado y lector de pantalla. */}
           <button type="button" className="msj__responder" onClick={() => onResponder(mensaje)}>
             Responder
+          </button>
+          <button type="button" className="msj__responder" onClick={() => onMantener(mensaje)}>
+            Reaccionar
           </button>
         </>
       )}

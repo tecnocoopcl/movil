@@ -9,6 +9,10 @@
 - Mensajes: deslizar un mensaje a la derecha lo responde, con la cita encima del
   texto. Tocar la cita lleva al mensaje original. En el escritorio las
   respuestas todavía se ven sin la cita.
+- Mensajes: mantener presionado un mensaje permite reaccionar con un emoji,
+  responder o copiar el texto. Cada persona tiene una reacción por mensaje;
+  tocar la misma la quita, y tocar las reacciones muestra de quién son. No
+  mandan notificación, y en el escritorio todavía no se ven.
 
 ## 0.11.0
 

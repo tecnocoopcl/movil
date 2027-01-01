@@ -1,6 +1,6 @@
 import { randomUUID } from '../../almacen/nodo.js'
 import { idMensaje, limpiarTexto, rutaDia } from '../shared/index.js'
-import { N3_PATCH, TURTLE, aclDeChat, contenidosDe, diaDesdeTurtle, indexATurtle, indexDesdeTurtle, parcheMensaje } from './rdf.js'
+import { N3_PATCH, TURTLE, aclDeChat, contenidosDe, diaDesdeTurtle, indexATurtle, indexDesdeTurtle, parcheMensaje, parcheReaccion } from './rdf.js'
 
 /**
  * Operaciones de Mensajes sobre el pod. Como el resto de los paquetes, toda la
@@ -82,16 +82,22 @@ export function sellarMensaje(chat, texto, yo, { ahora = new Date(), azar = Math
   return { id, url: `${dia}#${id}`, creado: ahora.toISOString(), autor: yo, contenido, ...(respuestaA ? { respuestaA } : {}) }
 }
 
+/** Como `sellarMensaje`: va en el archivo de hoy, que es el que los demás releen. `emoji: null` la quita. */
+export function sellarReaccion(chat, { reaccionA, emoji }, yo, { ahora = new Date(), azar = Math.random } = {}) {
+  const dia = `${chat.raiz}${rutaDia(ahora)}`
+  const id = idMensaje(ahora, azar).replace('Msg', 'React')
+  return { id, url: `${dia}#${id}`, creado: ahora.toISOString(), autor: yo, reaccionA, emoji }
+}
+
 const diaDe = (mensaje) => mensaje.url.split('#')[0]
 
-/** Escribe un mensaje sellado en el archivo de su día con un PATCH de solo inserciones. */
+/** Escribe un mensaje o una reacción ya sellados en el archivo de su día con un PATCH de solo inserciones. */
 export async function enviarMensaje(chat, mensaje, { fetch }) {
-  const { id, creado, autor, contenido, respuestaA } = mensaje
   const dia = diaDe(mensaje)
   const res = await fetch(dia, {
     method: 'PATCH',
     headers: { 'Content-Type': N3_PATCH },
-    body: parcheMensaje({ canal: `${chat.raiz}index.ttl#this`, dia, id, autor, contenido, creado, respuestaA }),
+    body: mensaje.reaccionA ? parcheReaccion({ ...mensaje, dia }) : parcheMensaje({ ...mensaje, canal: `${chat.raiz}index.ttl#this`, dia }),
   })
   if (!res.ok) throw new MensajesError(`No se pudo enviar el mensaje (${res.status}).`, res.status)
 }
